@@ -36,3 +36,15 @@ Step 6: Glyph atlas v2 with 8x upscale, black-on-white, stb_truetype comparison 
 
 - /home/manuel/code/wesen/2026-05-29--ttf-vm-render/src/batch_render.cpp — Rewritten with stb_truetype comparison + PNG output
 
+
+## 2026-05-29
+
+Step 7: Fixed gray counter lines — winding negation on swap + disabled normalization (commit 2455df6)
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-05-29--ttf-vm-render/src/rasterize.h — Winding negation on swap + crossing merge + edge filter
+- /home/manuel/code/wesen/2026-05-29--ttf-vm-render/src/render.h — Cell-relative out_y from ascender
+- /home/manuel/code/wesen/2026-05-29--ttf-vm-render/src/ttf_parse.h — Added ascender/descender from hhea
+- /home/manuel/code/wesen/2026-05-29--ttf-vm-render/src/vm_compile.h — Disabled opt_normalize_winding
+
