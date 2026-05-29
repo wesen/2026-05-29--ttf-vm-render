@@ -35,6 +35,8 @@ Created the docmgr ticket TTF-VM-001 and wrote a comprehensive architecture and 
 
 **Inferred user intent:** Produce a complete, self-contained technical document that a new engineer could read and implement the system from, covering all layers (TTF parsing, glyph decoding, VM compilation, VM execution, edge emission, rasterization) with concrete pseudocode and API contracts.
 
+**Commit (code):** e8ed589 — "TTF-VM-001: Add architecture and implementation guide + diary"
+
 ### What I did
 
 - Created docmgr ticket TTF-VM-001 with topics `ttf,vm,rasterizer,embedded,typography`.
