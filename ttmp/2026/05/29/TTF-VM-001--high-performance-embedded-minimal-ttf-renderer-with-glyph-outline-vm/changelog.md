@@ -27,3 +27,12 @@ Step 5: Batch glyph atlas with 98 rendered PNGs + VM disassembly report (commit 
 - /home/manuel/code/wesen/2026-05-29--ttf-vm-render/src/batch_render.cpp — New batch renderer tool
 - /home/manuel/code/wesen/2026-05-29--ttf-vm-render/ttmp/2026/05/29/TTF-VM-001--high-performance-embedded-minimal-ttf-renderer-with-glyph-outline-vm/glyph-atlas/glyph-atlas.md — Glyph atlas report
 
+
+## 2026-05-29
+
+Step 6: Glyph atlas v2 with 8x upscale, black-on-white, stb_truetype comparison (commit 31a1ce5)
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-05-29--ttf-vm-render/src/batch_render.cpp — Rewritten with stb_truetype comparison + PNG output
+

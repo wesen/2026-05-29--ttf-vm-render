@@ -356,3 +356,78 @@ Getting the C++ to compile under `-Werror -Wall -Wextra` with `system()` and `sn
 - Rendered at 48px with 8× subpixel AA for high-quality output
 - PNG conversion: `convert glyph_XXXX.pgm glyph_XXXX.png` (ImageMagick)
 - Report path: `ttmp/.../glyph-atlas/glyph-atlas.md`
+
+## Step 6: Glyph atlas v2 — black-on-white, 8× upscale, stb_truetype comparison
+
+Added proper visual display (black-on-white instead of coverage mask), 8× nearest-neighbor upscale, and side-by-side comparison against stb_truetype reference renderer. The comparison reveals significant rendering differences.
+
+### Prompt Context
+
+**User prompt (verbatim):** "are the glyphs meant to be white on black? after rendering, upscale them 4x / 8x, so we can see things more precisely. Can you also compare them to a real rendering ? Potentially it might make sense to add a go harness or even go compiler, and leave the VM and rendering in c++."
+
+**Assistant interpretation:** Fix the display convention, add pixel-precise upscaling, and compare against a known-good reference renderer.
+
+**Inferred user intent:** Get visual proof of rendering quality by comparing against the industry standard (stb_truetype). Identify specific differences to guide rasterizer improvement.
+
+**Commit (code):** 31a1ce5 — "Glyph atlas v2: black-on-white, 8× upscale, stb_truetype comparison"
+
+### What I did
+
+1. Inverted coverage mask: `v = 255 - coverage` for black-on-white display
+2. Added 8× nearest-neighbor upscale (`upscale_nn()`) — each source pixel becomes an 8×8 block, no interpolation
+3. Integrated stb_truetype as reference renderer in `batch_render.cpp`
+4. Created side-by-side comparison PNGs with red divider, aligned by glyph cell origin
+5. Computed pixel-level diff metric (39.8% pixels differ by >20 gray levels)
+6. Added stb_image_write.h for direct PNG output (no ImageMagick dependency)
+
+### Why
+
+The user correctly identified that white-on-black coverage masks are hard to interpret visually. Side-by-side comparison with stb_truetype is the most direct way to identify rasterizer quality issues.
+
+### What worked
+
+- stb_truetype integration was straightforward
+- Direct PNG writing via stb_image_write eliminates the ImageMagick dependency
+- Nearest-neighbor upscale produces crisp pixel blocks for visual inspection
+- Alignment by glyph cell origin produces properly overlaid comparisons
+
+### What didn't work
+
+- 39.8% pixel difference is high — our renderer produces noticeably thicker strokes and horizontal banding artifacts
+- The comparison reveals real quality issues that need rasterizer work
+
+### What I learned
+
+- stb_truetype uses a different scanline algorithm (sample-at-center vs our supersampled coverage)
+- Our rasterizer produces heavier strokes due to how edges contribute coverage
+- Horizontal banding in counters comes from quantization at scanline boundaries
+- The 8× subpixel AA should theoretically be high quality but the coverage accumulation is wrong
+
+### What was tricky to build
+
+Getting the two renderers' outputs aligned on a common canvas. Our renderer outputs a coverage mask starting at (out_x, out_y), stb outputs a bitmap at (stb_xoff, stb_yoff). Both are offsets in the glyph cell. Needed to compute a union canvas and place both bitmaps at their correct positions.
+
+### What warrants a second pair of eyes
+
+- The 39.8% diff metric — is it computed correctly? The images look similar overall, so the metric may be inflated by sub-pixel positioning differences that create 1-pixel-wide fringe differences
+- The coverage accumulation in `rasterize.h` — the horizontal banding and heavy strokes suggest the winding fill or coverage calculation has systematic bias
+
+### What should be done in the future
+
+- Fix the rasterizer to match stb_truetype quality: investigate coverage computation
+- Consider the Go harness idea: keep C++ VM + rasterizer as a library, call from Go for testing/integration
+- Reduce AA level from 8× to 4× once coverage is correct (8× is overkill)
+
+### Code review instructions
+
+- File: `src/batch_render.cpp` — the `write_comparison_png()` and alignment logic
+- Run: `./batch_render /usr/share/fonts/fonts-go/Go-Regular.ttf <outdir> 48 8`
+- Compare: side-by-side PNGs in `<outdir>/compare/`
+- Known issue: our strokes are thicker, banding in counters
+
+### Technical details
+
+- stb_truetype: `stbtt_GetGlyphBitmap()` returns coverage (0-255), unsigned char
+- Our renderer: `CoverageMask` holds per-pixel coverage (0-255), stride may differ from width
+- Alignment: compute canvas from union of `(x_offset, y_offset, x_offset+width, y_offset+height)` for both renderers
+- Upscale: `upscale_nn()` replicates each pixel to NxN block (nearest-neighbor, no interpolation)
