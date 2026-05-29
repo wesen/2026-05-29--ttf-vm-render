@@ -17,3 +17,13 @@ Step 2: Phase 1 C++ implementation complete (commit f4d4f46). 12 source files, ~
 - /home/manuel/code/wesen/2026-05-29--ttf-vm-render/src/ttf_decode.h — Glyph decoder with flag byte fix
 - /home/manuel/code/wesen/2026-05-29--ttf-vm-render/src/vm_exec.h — VM interpreter and primitives
 
+
+## 2026-05-29
+
+Step 5: Batch glyph atlas with 98 rendered PNGs + VM disassembly report (commit b643c5c)
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-05-29--ttf-vm-render/src/batch_render.cpp — New batch renderer tool
+- /home/manuel/code/wesen/2026-05-29--ttf-vm-render/ttmp/2026/05/29/TTF-VM-001--high-performance-embedded-minimal-ttf-renderer-with-glyph-outline-vm/glyph-atlas/glyph-atlas.md — Glyph atlas report
+

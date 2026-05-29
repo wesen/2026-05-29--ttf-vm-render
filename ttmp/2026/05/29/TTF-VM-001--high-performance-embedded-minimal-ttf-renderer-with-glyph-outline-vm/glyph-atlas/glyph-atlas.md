@@ -1,3 +1,26 @@
+---
+Title: ""
+Ticket: ""
+Status: ""
+Topics: []
+DocType: ""
+Intent: ""
+Owners: []
+RelatedFiles:
+    - Path: src/batch_render.cpp
+      Note: Batch renderer + disassembler tool
+    - Path: src/render.h
+      Note: CompiledFont API used for rendering
+    - Path: src/vm_ops.h
+      Note: Opcode definitions used in disassembly
+ExternalSources: []
+Summary: ""
+LastUpdated: 0001-01-01T00:00:00Z
+WhatFor: ""
+WhenToUse: ""
+---
+
+
 # TTF-VM Renderer — Glyph Atlas & VM Disassembly
 
 > Font: `Go-Regular.ttf` | Pixel size: 48px | AA: 8× subpixel | Compiled: 666 glyphs
