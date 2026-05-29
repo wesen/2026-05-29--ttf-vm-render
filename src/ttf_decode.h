@@ -115,17 +115,21 @@ int decode_simple_glyph(const uint8_t *glyf_entry, PathBuffer<MAX_CMDS> &path) {
     p += instr_len;
 
     // Read per-point flags
-    // Max points: a large glyph might have 1000+ points, but 1024 is safe for most
+    // CRITICAL: The repeat flag is bit 3 (0x08), NOT bit 7 (0x80).
+    // Bit 7 is reserved/overlap in some implementations.
+    // This was a major bug — using 0x80 caused coordinate corruption
+    // for any glyph with flag bytes that have bit 3 set (like glyph 'l').
     uint8_t flags[1024];
     if (total_points > 1024) return -3;  // too many points
     int fi = 0;
     while (fi < total_points) {
         uint8_t f = *p++;
-        flags[fi++] = f;
-        if (f & 0x80) {  // repeat flag
-            uint8_t rep = *p++;
-            while (rep-- > 0 && fi < total_points)
-                flags[fi++] = f;
+        int repeat = 1;
+        if (f & 0x08) {  // repeat flag (bit 3)
+            repeat = *p++ + 1;
+        }
+        for (int k = 0; k < repeat && fi < total_points; k++) {
+            flags[fi++] = f & ~0x08;  // store flag without repeat bit
         }
     }
 
