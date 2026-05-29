@@ -7,6 +7,28 @@ DocType: ""
 Intent: ""
 Owners: []
 RelatedFiles:
+    - Path: src/main.cpp
+      Note: Implementation source file
+    - Path: src/rasterize.h
+      Note: Implementation source file
+    - Path: src/render.h
+      Note: Implementation source file
+    - Path: src/ttf_cmap.h
+      Note: Implementation source file
+    - Path: src/ttf_decode.h
+      Note: Implementation source file
+    - Path: src/ttf_parse.h
+      Note: Implementation source file
+    - Path: src/vm_compile.h
+      Note: Implementation source file
+    - Path: src/vm_exec.h
+      Note: Implementation source file
+    - Path: src/vm_ops.h
+      Note: Implementation source file
+    - Path: src/vm_quad.h
+      Note: Implementation source file
+    - Path: src/vm_types.h
+      Note: Implementation source file
     - Path: ttmp/2026/05/29/TTF-VM-001--high-performance-embedded-minimal-ttf-renderer-with-glyph-outline-vm/design-doc/01-architecture-and-implementation-guide.md
       Note: Primary design document with full architecture
 ExternalSources: []
@@ -15,6 +37,17 @@ LastUpdated: 0001-01-01T00:00:00Z
 WhatFor: ""
 WhenToUse: ""
 ---
+
+
+
+
+
+
+
+
+
+
+
 
 
 # High-Performance Embedded Minimal TTF Renderer — Architecture & Implementation Guide
