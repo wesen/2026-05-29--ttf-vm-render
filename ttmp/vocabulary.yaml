@@ -5,6 +5,16 @@ topics:
       description: Backend services
     - slug: websocket
       description: WebSocket lifecycle & events
+    - slug: embedded
+      description: Embedded systems, constrained environments, zero-dependency C code
+    - slug: rasterizer
+      description: Scanline rasterization, edge-based coverage computation
+    - slug: ttf
+      description: TrueType font format, glyf/loca/cmap tables, quadratic Bézier outlines
+    - slug: typography
+      description: Font rendering, text layout, glyph shaping
+    - slug: vm
+      description: Virtual machine, bytecode interpreter, domain-specific instruction set
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes
