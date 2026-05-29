@@ -116,3 +116,85 @@ The user needs a single, comprehensive document that serves as both a design spe
 - Fixed-point format: 26.6 (range ±33M pixels, 1/64 subpixel precision).
 - Transform format: 2×2 matrix in 16.16, translation in 26.6.
 - v1 opcode count: 15 (END, MOVE/LINE/QUAD I8+I16, HLINE/VLINE I8+I16, CLOSE, CALL/CALL_XY/CALL_MAT).
+
+## Step 2: Phase 1 implementation in C++
+
+Implemented the complete end-to-end pipeline in C++ with embedded-friendly static allocation. The system compiles TTF glyphs into domain-specific bytecode and executes it through a VM that emits edges into a rasterizer. All rendering uses fixed-point 26.6 arithmetic with no floating-point on the hot path.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 1)
+
+**Assistant interpretation:** Implement Phase 1 of the design in C++, using embedded-friendly patterns (static allocation, no heap on hot path, no exceptions, no RTTI). Keep diary, commit at intervals.
+
+**Inferred user intent:** Get a working end-to-end renderer that can take a TTF file, compile glyphs to VM bytecode, execute the VM, and produce coverage mask output — all in C++ suitable for embedded use.
+
+**Commit (code):** f4d4f46 — "Phase 1: Implement TTF glyph-outline VM renderer in C++"
+
+### What I did
+
+- Created 12 source files implementing the full pipeline (vm_types.h, vm_ops.h, ttf_parse.h, ttf_cmap.h, ttf_decode.h, vm_compile.h, vm_exec.h, vm_quad.h, rasterize.h, render.h, main.cpp, Makefile).
+- Debugged and fixed three critical bugs: TTF flag byte interpretation, Y-axis flip with winding negation, edge winding normalization interaction.
+- Successfully renders glyphs I, n, O, o, V from Go-Regular.ttf at 32px.
+
+### Why
+
+C++ with embedded-friendly patterns. Static allocation via template parameters. No exceptions/RTTI for binary size.
+
+### What worked
+
+- Domain-specific bytecode VM: clean switch dispatch, fast execution.
+- Template-parameterized buffer sizes for memory tuning.
+- Adaptive Bézier flattening with tolerance-based subdivision.
+- Contour winding normalization via shoelace formula.
+- PGM output for visual debugging.
+
+### What didn't work
+
+1. Signed byte interpretation for TTF deltas (double-applied sign).
+2. Y-flip without winding negation (filled everything).
+3. Edge normalization in emit_edge (broke non-zero winding).
+4. CompiledFont on stack (256MB → stack overflow).
+
+### What I learned
+
+- TTF flag encoding is tricky (repeat mechanism, dual-interpretation bits).
+- Y-axis conventions are a consistent source of bugs.
+- Non-zero winding requires winding values to represent contour direction, not geometric direction.
+- TTF contour winding direction is not always consistent across fonts.
+
+### What was tricky to build
+
+Y-flip + winding interaction. After flipping Y, edge directions reverse. Negating winding at flip time, then normalizing without touching winding, preserves semantic meaning across the coordinate transformation.
+
+### What warrants a second pair of eyes
+
+- decode_simple_glyph implicit on-curve point resolution (edge cases).
+- Contour winding normalization (currently converts QUAD→LINE on reversal).
+- Rasterizer coverage computation at pixel boundaries.
+
+### What should be done in the future
+
+- Fix remaining rasterizer artifacts on A, e glyphs.
+- Add compound glyph CALL/CALL_MAT runtime and test with accented characters.
+- Benchmark against stb_truetype.
+- Add batch opcodes (LINE_N_I8, QUAD_N_I8).
+- Test with CJK fonts.
+- Add zero-allocation API variant.
+- Consider even-odd fill as fallback.
+
+### Code review instructions
+
+- Start with src/render.h → vm_exec.h → vm_quad.h.
+- Trace Y-flip + winding in render.h::execute_and_rasterize().
+- Check flag interpretation in ttf_decode.h.
+- Verify rasterizer crossing computation in rasterize.h.
+
+### Technical details
+
+- Compiled: g++ -std=c++17 -O2 -Wall -Wextra -Werror -fno-exceptions -fno-rtti
+- 12 headers + 1 .cpp, ~2320 lines total
+- Test font: Go-Regular.ttf (666 glyphs, unitsPerEm=2048)
+- Bytecode sizes: I=41B, V=36B, A=56B, O=157B, n=72B
+- Renders to PGM (8-bit grayscale coverage mask)
+DIARY_EOF
