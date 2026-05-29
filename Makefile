@@ -9,15 +9,21 @@ SRCDIR   := src
 OBJDIR   := build
 TARGET   := ttf_vm_render
 
-# All implementation is in headers; only main.cpp is a compilation unit
+# All implementation is in headers; only main.cpp/batch_render.cpp are compilation units
 SRCS     := $(SRCDIR)/main.cpp
 OBJS     := $(OBJDIR)/main.o
+BATCH_SRCS := $(SRCDIR)/batch_render.cpp
+BATCH_OBJS := $(OBJDIR)/batch_render.o
+BATCH_TARGET := batch_render
 
 .PHONY: all clean test
 
-all: $(TARGET)
+all: $(TARGET) $(BATCH_TARGET)
 
 $(TARGET): $(OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDFLAGS)
+
+$(BATCH_TARGET): $(BATCH_OBJS)
 	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDFLAGS)
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.cpp | $(OBJDIR)
