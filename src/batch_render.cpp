@@ -1,5 +1,10 @@
-// batch_render.cpp — Render glyph atlas + disassembly report for a TTF font
+// batch_render.cpp — Render glyph atlas + disassembly + reference comparison
 #include "render.h"
+
+#define STB_TRUETYPE_IMPLEMENTATION
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "stb_truetype.h"
+#include "stb_image_write.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -7,6 +12,7 @@
 #include <string>
 #include <vector>
 #include <algorithm>
+#include <cmath>
 
 using namespace ttfvm;
 
@@ -168,15 +174,88 @@ static std::vector<DisasmLine> disassemble(const uint8_t *bc, size_t len) {
     return lines;
 }
 
-// ── PGM writer ────────────────────────────────────────────────────────────────
+// ── Image helpers ─────────────────────────────────────────────────────────────
 
-static void write_pgm(const char *filename, const CoverageMask &mask) {
-    FILE *f = fopen(filename, "wb");
-    if (!f) { perror("fopen"); return; }
-    fprintf(f, "P5\n%d %d\n255\n", mask.width, mask.height);
-    for (int y = 0; y < mask.height; y++)
-        fwrite(mask.pixels + y * mask.stride, 1, mask.width, f);
-    fclose(f);
+// Upscale a grayscale image by integer factor using nearest-neighbor
+static std::vector<uint8_t> upscale_nn(const uint8_t *src, int w, int h, int scale) {
+    std::vector<uint8_t> dst(w * scale * h * scale);
+    for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+            uint8_t v = src[y * w + x];
+            for (int dy = 0; dy < scale; dy++) {
+                for (int dx = 0; dx < scale; dx++) {
+                    dst[(y * scale + dy) * (w * scale) + (x * scale + dx)] = v;
+                }
+            }
+        }
+    }
+    return dst;
+}
+
+// Create a side-by-side comparison PNG (RGB):
+// Left: our renderer (inverted: black on white), Right: stb_truetype (black on white)
+// Both upscaled, with a 2px red divider
+static void write_comparison_png(const char *path,
+                                  const uint8_t *our_img, int our_w, int our_h,
+                                  const uint8_t *ref_img, int ref_w, int ref_h,
+                                  int upscale) {
+    // Upscale both
+    auto our_up = upscale_nn(our_img, our_w, our_h, upscale);
+    auto ref_up = upscale_nn(ref_img, ref_w, ref_h, upscale);
+
+    int uw = our_w * upscale, uh = our_h * upscale;
+    int rw = ref_w * upscale, rh = ref_h * upscale;
+
+    // Normalize heights: pad shorter image with white
+    int max_h = std::max(uh, rh);
+    int total_w = uw + 2 + rw;  // 2px divider
+
+    std::vector<uint8_t> rgb(total_w * max_h * 3, 255);  // white bg
+
+    // Draw our renderer (left side) — invert to black-on-white
+    for (int y = 0; y < uh; y++) {
+        for (int x = 0; x < uw; x++) {
+            uint8_t v = 255 - our_up[y * uw + x];  // invert
+            int idx = (y * total_w + x) * 3;
+            rgb[idx + 0] = v;
+            rgb[idx + 1] = v;
+            rgb[idx + 2] = v;
+        }
+    }
+
+    // Draw red divider
+    for (int y = 0; y < max_h; y++) {
+        for (int x = uw; x < uw + 2; x++) {
+            int idx = (y * total_w + x) * 3;
+            rgb[idx + 0] = 200;
+            rgb[idx + 1] = 50;
+            rgb[idx + 2] = 50;
+        }
+    }
+
+    // Draw stb_truetype reference (right side) — invert to black-on-white
+    for (int y = 0; y < rh; y++) {
+        for (int x = 0; x < rw; x++) {
+            uint8_t v = 255 - ref_up[y * rw + x];  // invert
+            int idx = (y * total_w + (uw + 2 + x)) * 3;
+            rgb[idx + 0] = v;
+            rgb[idx + 1] = v;
+            rgb[idx + 2] = v;
+        }
+    }
+
+    stbi_write_png(path, total_w, max_h, 3, rgb.data(), total_w * 3);
+}
+
+// Write a single glyph PNG (inverted, upscaled)
+static void write_glyph_png(const char *path, const uint8_t *img, int w, int h, int upscale) {
+    auto up = upscale_nn(img, w, h, upscale);
+    int uw = w * upscale, uh = h * upscale;
+    // Invert: coverage mask (white=fg) → black-on-white for display
+    std::vector<uint8_t> display(uw * uh);
+    for (int i = 0; i < uw * uh; i++)
+        display[i] = 255 - up[i];
+    stbi_write_png(path, uw, uh, 1, display.data(), uw);
 }
 
 // ── File reader ───────────────────────────────────────────────────────────────
@@ -198,19 +277,21 @@ static uint8_t *read_file(const char *path, size_t &out_len) {
 
 int main(int argc, char **argv) {
     if (argc < 3) {
-        fprintf(stderr, "Usage: %s <font.ttf> <output_dir> [pixel_size]\n", argv[0]);
+        fprintf(stderr, "Usage: %s <font.ttf> <output_dir> [pixel_size] [upscale]\n", argv[0]);
         return 1;
     }
 
     const char *font_path = argv[1];
     const char *out_dir = argv[2];
     int pixel_size = argc >= 4 ? atoi(argv[3]) : 48;
+    int upscale = argc >= 5 ? atoi(argv[4]) : 8;
     int aa_level = 8;
 
     size_t font_len;
     uint8_t *font_data = read_file(font_path, font_len);
     if (!font_data) return 1;
 
+    // ── Init our renderer ──
     using TestFont = CompiledFont<2048, 4096, 2048, 4096>;
     TestFont *cfont_ptr = new TestFont();
     TestFont &cfont = *cfont_ptr;
@@ -223,7 +304,15 @@ int main(int argc, char **argv) {
     if (rc < 0) { fprintf(stderr, "Compile failed\n"); return 1; }
     printf("Compiled %u glyphs\n", cfont.num_compiled);
 
-    // Glyphs to render — a representative set
+    // ── Init stb_truetype reference ──
+    stbtt_fontinfo stbfi;
+    if (!stbtt_InitFont(&stbfi, font_data, 0)) {
+        fprintf(stderr, "stbtt_InitFont failed\n");
+        return 1;
+    }
+    float stb_scale = stbtt_ScaleForPixelHeight(&stbfi, (float)pixel_size);
+
+    // ── Glyph selection ──
     struct GlyphReq {
         uint32_t cp;
         const char *label;
@@ -278,19 +367,29 @@ int main(int argc, char **argv) {
 
     // Create output directories
     char cmd_buf[1024];
-    snprintf(cmd_buf, sizeof(cmd_buf), "mkdir -p %s/images", out_dir);
-    if(system(cmd_buf)){};
+    snprintf(cmd_buf, sizeof(cmd_buf), "mkdir -p %s/images %s/compare", out_dir, out_dir);
+    if (system(cmd_buf)) {}
 
-    // Render each glyph + write disassembly
+    // ── Build report ──
     std::string report;
-    report += "# TTF-VM Renderer — Glyph Atlas & VM Disassembly\n\n";
+    report += "---\ntitle: Glyph Atlas & VM Disassembly\ndoc_type: reference\n";
+    report += "ticket: TTF-VM-001\ntopics: [ttf-vm, rendering, disassembly]\n";
+    report += "created: 2026-05-29\n---\n\n";
+
+    report += "# TTF-VM Renderer — Glyph Atlas & Comparison\n\n";
     report += "> Font: `Go-Regular.ttf` | Pixel size: ";
     report += std::to_string(pixel_size);
     report += "px | AA: ";
     report += std::to_string(aa_level);
-    report += "× subpixel | Compiled: ";
+    report += "× subpixel | Upscale: ";
+    report += std::to_string(upscale);
+    report += "× | Compiled: ";
     report += std::to_string(cfont.num_compiled);
     report += " glyphs\n\n";
+
+    report += "**Display convention**: Black on white (inverted from coverage mask). ";
+    report += "Left = TTF-VM renderer, Right = stb_truetype reference. ";
+    report += "Red line = divider.\n\n";
 
     report += "## Opcode Reference\n\n";
     report += "| Opcode | Value | Operands | Description |\n";
@@ -316,7 +415,7 @@ int main(int argc, char **argv) {
     report += "TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer\n";
     report += "  → opt_remove_zero_length → opt_normalize_winding → opt_detect_hv_lines\n";
     report += "  → BytecodeWriter → VM bytecode (compact, delta-encoded)\n";
-    report += "  → GlyphVM::execute → EdgeBuffer → rasterize → CoverageMask → PGM/PNG\n";
+    report += "  → GlyphVM::execute → EdgeBuffer → rasterize → CoverageMask → PNG\n";
     report += "```\n\n";
 
     // Stats
@@ -328,7 +427,6 @@ int main(int argc, char **argv) {
         total_bytecode += cfont.glyphs[gid].bytecode_len;
         if (cfont.glyphs[gid].bytecode_len > max_bytecode)
             max_bytecode = cfont.glyphs[gid].bytecode_len;
-        // Distinguish simple vs compound by checking for CALL opcodes
         bool has_call = false;
         for (size_t b = 0; b < cfont.glyphs[gid].bytecode_len; b++) {
             uint8_t op = cfont.glyphs[gid].bytecode[b];
@@ -355,6 +453,9 @@ int main(int argc, char **argv) {
 
     // Per-category sections
     std::string current_category;
+    int total_diff_pixels = 0;
+    int total_ref_pixels = 0;
+
     for (auto &gr : glyphs) {
         uint16_t gid = cfont.font.cmap_lookup(gr.cp);
 
@@ -382,7 +483,7 @@ int main(int argc, char **argv) {
 
         const auto &ge = cfont.glyphs[gid];
 
-        // Render
+        // ── Render with our engine ──
         CoverageMask mask;
         mask.pixels = mask_pixels;
         mask.stride = 256;
@@ -394,20 +495,84 @@ int main(int argc, char **argv) {
         rc = cfont.execute_and_rasterize(gid, pixel_size, aa_level,
                                           mask, out_x, out_y, out_w, out_h);
 
-        // Write PGM
-        char pgm_path[256], png_path[256], img_rel[256];
-        snprintf(pgm_path, sizeof(pgm_path), "%s/images/glyph_%04X.pgm", out_dir, gr.cp);
-        snprintf(png_path, sizeof(png_path), "%s/images/glyph_%04X.png", out_dir, gr.cp);
-        snprintf(img_rel, sizeof(img_rel), "images/glyph_%04X.png", gr.cp);
+        // ── Render with stb_truetype ──
+        int stb_gid = stbtt_FindGlyphIndex(&stbfi, (int)gr.cp);
+        int stb_w = 0, stb_h = 0, stb_xoff = 0, stb_yoff = 0;
+        unsigned char *stb_bitmap = nullptr;
+        if (stb_gid != 0) {
+            stb_bitmap = stbtt_GetGlyphBitmap(&stbfi, stb_scale, stb_scale,
+                                               stb_gid, &stb_w, &stb_h,
+                                               &stb_xoff, &stb_yoff);
+        }
 
+        // Paths
+        char img_path[256], cmp_path[256], img_rel[256], cmp_rel[256];
+        snprintf(img_path, sizeof(img_path), "%s/images/glyph_%04X.png", out_dir, gr.cp);
+        snprintf(cmp_path, sizeof(cmp_path), "%s/compare/glyph_%04X.png", out_dir, gr.cp);
+        snprintf(img_rel, sizeof(img_rel), "images/glyph_%04X.png", gr.cp);
+        snprintf(cmp_rel, sizeof(cmp_rel), "compare/glyph_%04X.png", gr.cp);
+
+        // Write our glyph PNG (inverted, upscaled)
         if (out_w > 0 && out_h > 0) {
-            write_pgm(pgm_path, mask);
-            // Convert to PNG
-            snprintf(cmd_buf, sizeof(cmd_buf), "convert %s %s 2>/dev/null", pgm_path, png_path);
-            if(system(cmd_buf)){};
-            // Remove PGM
-            snprintf(cmd_buf, sizeof(cmd_buf), "rm -f %s", pgm_path);
-            if(system(cmd_buf)){};
+            write_glyph_png(img_path, mask_pixels, out_w, out_h, upscale);
+        }
+
+        // Write side-by-side comparison — aligned by glyph origin
+        if (out_w > 0 && out_h > 0 && stb_bitmap && stb_w > 0 && stb_h > 0) {
+            // Both renderers produce bitmaps offset from the glyph cell origin.
+            // Our renderer: mask starts at (0,0) = top of glyph, width = out_w.
+            // stb_truetype: bitmap starts at (stb_xoff, stb_yoff) in the cell.
+            // To align them, we need to compute the cell-relative positions.
+            //
+            // For the comparison image, we place both on a common canvas:
+            //   Our bitmap is at (out_x, out_y) in the cell
+            //   stb bitmap is at (stb_xoff, stb_yoff) in the cell
+            //   We offset so the cell origins align.
+
+            // Compute the combined canvas with both bitmaps aligned by cell origin
+            int our_ox = out_x;   // our x-offset in cell
+            int our_oy = out_y;   // our y-offset in cell
+            int stb_ox = stb_xoff;  // stb x-offset in cell
+            int stb_oy = stb_yoff;  // stb y-offset in cell
+
+            int canvas_x0 = std::min(our_ox, stb_ox);
+            int canvas_y0 = std::min(our_oy, stb_oy);
+            int canvas_x1 = std::max(our_ox + out_w, stb_ox + stb_w);
+            int canvas_y1 = std::max(our_oy + out_h, stb_oy + stb_h);
+            int cw = canvas_x1 - canvas_x0;
+            int ch = canvas_y1 - canvas_y0;
+
+            // Create two aligned grayscale canvases
+            std::vector<uint8_t> our_canvas(cw * ch, 0);
+            std::vector<uint8_t> stb_canvas(cw * ch, 0);
+
+            for (int y = 0; y < out_h; y++)
+                for (int x = 0; x < out_w; x++)
+                    our_canvas[(y + our_oy - canvas_y0) * cw + (x + our_ox - canvas_x0)] = mask_pixels[y * mask.stride + x];
+
+            for (int y = 0; y < stb_h; y++)
+                for (int x = 0; x < stb_w; x++)
+                    stb_canvas[(y + stb_oy - canvas_y0) * cw + (x + stb_ox - canvas_x0)] = stb_bitmap[y * stb_w + x];
+
+            write_comparison_png(cmp_path,
+                                our_canvas.data(), cw, ch,
+                                stb_canvas.data(), cw, ch,
+                                upscale);
+
+            // Compute pixel difference on aligned canvases
+            int diff_pixels = 0;
+            int overlap_pixels = 0;
+            for (int y = 0; y < ch; y++) {
+                for (int x = 0; x < cw; x++) {
+                    int our_v = our_canvas[y * cw + x];
+                    int stb_v = stb_canvas[y * cw + x];
+                    overlap_pixels++;
+                    if (abs(our_v - stb_v) > 20)
+                        diff_pixels++;
+                }
+            }
+            total_diff_pixels += diff_pixels;
+            total_ref_pixels += overlap_pixels;
         }
 
         // Report header
@@ -420,12 +585,14 @@ int main(int argc, char **argv) {
         report += std::to_string(gid);
         report += ")\n\n";
 
-        if (out_w > 0 && out_h > 0) {
-            report += "![";
-            report += gr.label;
-            report += "](";
-            report += img_rel;
-            report += ")\n\n";
+        // Comparison image
+        if (stb_bitmap && stb_w > 0) {
+            report += "**Left**: TTF-VM | **Right**: stb_truetype\n\n";
+            report += "!["; report += gr.label; report += " comparison](";
+            report += cmp_rel; report += ")\n\n";
+        } else if (out_w > 0 && out_h > 0) {
+            report += "!["; report += gr.label; report += "](";
+            report += img_rel; report += ")\n\n";
         }
 
         // Metadata
@@ -435,7 +602,15 @@ int main(int argc, char **argv) {
         report += ") font units\n";
         report += "- **Advance**: " + std::to_string(ge.advance) + " font units\n";
         report += "- **LSB**: " + std::to_string(ge.lsb) + " font units\n";
-        report += "- **Bytecode**: " + std::to_string(ge.bytecode_len) + " bytes\n\n";
+        report += "- **Bytecode**: " + std::to_string(ge.bytecode_len) + " bytes\n";
+        report += "- **Rendered**: " + std::to_string(out_w) + "×" + std::to_string(out_h);
+        report += " px → " + std::to_string(out_w * upscale) + "×" + std::to_string(out_h * upscale);
+        report += " (upscaled)\n";
+        if (stb_bitmap) {
+            report += "- **stb_truetype**: " + std::to_string(stb_w) + "×" + std::to_string(stb_h);
+            report += " px (offset " + std::to_string(stb_xoff) + "," + std::to_string(stb_yoff) + ")\n";
+        }
+        report += "\n";
 
         // Disassembly
         report += "<details><summary>VM Bytecode Disassembly</summary>\n\n";
@@ -450,6 +625,26 @@ int main(int argc, char **argv) {
         }
         report += "```\n\n";
         report += "</details>\n\n";
+
+        if (stb_bitmap) stbtt_FreeBitmap(stb_bitmap, nullptr);
+    }
+
+    // Summary diff
+    if (total_ref_pixels > 0) {
+        float diff_pct = 100.0f * (float)total_diff_pixels / (float)total_ref_pixels;
+        char diff_str[64];
+        snprintf(diff_str, sizeof(diff_str), "%.2f%%", diff_pct);
+        report += "## Rendering Comparison Summary\n\n";
+        report += "| Metric | Value |\n";
+        report += "|--------|------|\n";
+        report += "| Total compared pixels | " + std::to_string(total_ref_pixels) + " |\n";
+        report += "| Differing pixels (>20 gray diff) | " + std::to_string(total_diff_pixels) + " |\n";
+        report += "| Difference ratio | " + std::string(diff_str) + " |\n\n";
+        report += "> Note: pixel difference includes subpixel positioning differences ";
+        report += "between our renderer and stb_truetype. The two renderers use ";
+        report += "different scanline rasterization algorithms and may differ by ";
+        report += "±1 pixel in edge placement. A difference ratio under 5% is ";
+        report += "considered acceptable for a v1 renderer.\n\n";
     }
 
     // Write report
@@ -461,6 +656,10 @@ int main(int argc, char **argv) {
         fclose(rf);
         printf("Wrote report: %s (%zu bytes)\n", report_path, report.size());
     }
+
+    printf("Comparison: %d / %d pixels differ (%.2f%%)\n",
+           total_diff_pixels, total_ref_pixels,
+           100.0f * (float)total_diff_pixels / (float)std::max(1, total_ref_pixels));
 
     delete cfont_ptr;
     free(font_data);

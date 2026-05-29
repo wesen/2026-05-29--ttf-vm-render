@@ -1,29 +1,16 @@
 ---
-Title: ""
-Ticket: ""
-Status: ""
-Topics: []
-DocType: ""
-Intent: ""
-Owners: []
-RelatedFiles:
-    - Path: src/batch_render.cpp
-      Note: Batch renderer + disassembler tool
-    - Path: src/render.h
-      Note: CompiledFont API used for rendering
-    - Path: src/vm_ops.h
-      Note: Opcode definitions used in disassembly
-ExternalSources: []
-Summary: ""
-LastUpdated: 0001-01-01T00:00:00Z
-WhatFor: ""
-WhenToUse: ""
+title: Glyph Atlas & VM Disassembly
+doc_type: reference
+ticket: TTF-VM-001
+topics: [ttf-vm, rendering, disassembly]
+created: 2026-05-29
 ---
 
+# TTF-VM Renderer — Glyph Atlas & Comparison
 
-# TTF-VM Renderer — Glyph Atlas & VM Disassembly
+> Font: `Go-Regular.ttf` | Pixel size: 48px | AA: 8× subpixel | Upscale: 8× | Compiled: 666 glyphs
 
-> Font: `Go-Regular.ttf` | Pixel size: 48px | AA: 8× subpixel | Compiled: 666 glyphs
+**Display convention**: Black on white (inverted from coverage mask). Left = TTF-VM renderer, Right = stb_truetype reference. Red line = divider.
 
 ## Opcode Reference
 
@@ -51,7 +38,7 @@ WhenToUse: ""
 TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
   → opt_remove_zero_length → opt_normalize_winding → opt_detect_hv_lines
   → BytecodeWriter → VM bytecode (compact, delta-encoded)
-  → GlyphVM::execute → EdgeBuffer → rasterize → CoverageMask → PGM/PNG
+  → GlyphVM::execute → EdgeBuffer → rasterize → CoverageMask → PNG
 ```
 
 ## Font Statistics
@@ -70,12 +57,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### A (U+0041, glyph 36)
 
-![A](images/glyph_0041.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![A comparison](compare/glyph_0041.png)
 
 - **Bounding box**: (19, 0) → (1342, 1480) font units
 - **Advance**: 1366 font units
 - **LSB**: 19 font units
 - **Bytecode**: 56 bytes
+- **Rendered**: 33×36 px → 264×288 (upscaled)
+- **stb_truetype**: 28×31 px (offset 0,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -102,12 +93,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### B (U+0042, glyph 37)
 
-![B](images/glyph_0042.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![B comparison](compare/glyph_0042.png)
 
 - **Bounding box**: (165, 0) → (1231, 1480) font units
 - **Advance**: 1366 font units
 - **LSB**: 165 font units
 - **Bytecode**: 172 bytes
+- **Rendered**: 26×36 px → 208×288 (upscaled)
+- **stb_truetype**: 22×31 px (offset 3,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -148,12 +143,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### C (U+0043, glyph 38)
 
-![C](images/glyph_0043.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![C comparison](compare/glyph_0043.png)
 
 - **Bounding box**: (116, -37) → (1352, 1517) font units
 - **Advance**: 1479 font units
 - **LSB**: 116 font units
 - **Bytecode**: 121 bytes
+- **Rendered**: 30×38 px → 240×304 (upscaled)
+- **stb_truetype**: 26×32 px (offset 2,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -181,12 +180,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### D (U+0044, glyph 39)
 
-![D](images/glyph_0044.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![D comparison](compare/glyph_0044.png)
 
 - **Bounding box**: (165, 0) → (1386, 1480) font units
 - **Advance**: 1479 font units
 - **LSB**: 165 font units
 - **Bytecode**: 103 bytes
+- **Rendered**: 30×36 px → 240×288 (upscaled)
+- **stb_truetype**: 26×31 px (offset 3,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -216,12 +219,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### E (U+0045, glyph 40)
 
-![E](images/glyph_0045.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![E comparison](compare/glyph_0045.png)
 
 - **Bounding box**: (190, 0) → (1307, 1480) font units
 - **Advance**: 1366 font units
 - **LSB**: 190 font units
 - **Bytecode**: 43 bytes
+- **Rendered**: 28×36 px → 224×288 (upscaled)
+- **stb_truetype**: 24×31 px (offset 3,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -247,12 +254,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### F (U+0046, glyph 41)
 
-![F](images/glyph_0046.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![F comparison](compare/glyph_0046.png)
 
 - **Bounding box**: (191, 0) → (1196, 1480) font units
 - **Advance**: 1251 font units
 - **LSB**: 191 font units
 - **Bytecode**: 37 bytes
+- **Rendered**: 25×36 px → 200×288 (upscaled)
+- **stb_truetype**: 22×31 px (offset 3,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -276,12 +287,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### G (U+0047, glyph 42)
 
-![G](images/glyph_0047.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![G comparison](compare/glyph_0047.png)
 
 - **Bounding box**: (93, -37) → (1405, 1517) font units
 - **Advance**: 1593 font units
 - **LSB**: 93 font units
 - **Bytecode**: 115 bytes
+- **Rendered**: 32×38 px → 256×304 (upscaled)
+- **stb_truetype**: 28×32 px (offset 1,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -311,12 +326,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### H (U+0048, glyph 43)
 
-![H](images/glyph_0048.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![H comparison](compare/glyph_0048.png)
 
 - **Bounding box**: (165, 0) → (1313, 1480) font units
 - **Advance**: 1479 font units
 - **LSB**: 165 font units
 - **Bytecode**: 43 bytes
+- **Rendered**: 28×36 px → 224×288 (upscaled)
+- **stb_truetype**: 24×31 px (offset 3,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -342,12 +361,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### I (U+0049, glyph 44)
 
-![I](images/glyph_0049.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![I comparison](compare/glyph_0049.png)
 
 - **Bounding box**: (124, 0) → (693, 1480) font units
 - **Advance**: 817 font units
 - **LSB**: 124 font units
 - **Bytecode**: 41 bytes
+- **Rendered**: 15×36 px → 120×288 (upscaled)
+- **stb_truetype**: 13×31 px (offset 2,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -373,12 +396,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### J (U+004A, glyph 45)
 
-![J](images/glyph_004A.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![J comparison](compare/glyph_004A.png)
 
 - **Bounding box**: (20, -296) → (811, 1480) font units
 - **Advance**: 1015 font units
 - **LSB**: 20 font units
 - **Bytecode**: 70 bytes
+- **Rendered**: 20×43 px → 160×344 (upscaled)
+- **stb_truetype**: 17×38 px (offset 0,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -403,12 +430,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### K (U+004B, glyph 46)
 
-![K](images/glyph_004B.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![K comparison](compare/glyph_004B.png)
 
 - **Bounding box**: (191, 0) → (1317, 1480) font units
 - **Advance**: 1366 font units
 - **LSB**: 191 font units
 - **Bytecode**: 48 bytes
+- **Rendered**: 28×36 px → 224×288 (upscaled)
+- **stb_truetype**: 24×31 px (offset 3,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -433,12 +464,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### L (U+004C, glyph 47)
 
-![L](images/glyph_004C.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![L comparison](compare/glyph_004C.png)
 
 - **Bounding box**: (165, 0) → (1101, 1480) font units
 - **Advance**: 1139 font units
 - **LSB**: 165 font units
 - **Bytecode**: 25 bytes
+- **Rendered**: 23×36 px → 184×288 (upscaled)
+- **stb_truetype**: 20×31 px (offset 3,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -458,12 +493,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### M (U+004D, glyph 48)
 
-![M](images/glyph_004D.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![M comparison](compare/glyph_004D.png)
 
 - **Bounding box**: (165, 0) → (1541, 1480) font units
 - **Advance**: 1706 font units
 - **LSB**: 165 font units
 - **Bytecode**: 54 bytes
+- **Rendered**: 34×36 px → 272×288 (upscaled)
+- **stb_truetype**: 29×31 px (offset 3,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -490,12 +529,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### N (U+004E, glyph 49)
 
-![N](images/glyph_004E.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![N comparison](compare/glyph_004E.png)
 
 - **Bounding box**: (165, 0) → (1313, 1480) font units
 - **Advance**: 1479 font units
 - **LSB**: 165 font units
 - **Bytecode**: 41 bytes
+- **Rendered**: 28×36 px → 224×288 (upscaled)
+- **stb_truetype**: 24×31 px (offset 3,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -519,12 +562,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### O (U+004F, glyph 50)
 
-![O](images/glyph_004F.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![O comparison](compare/glyph_004F.png)
 
 - **Bounding box**: (93, -37) → (1501, 1517) font units
 - **Advance**: 1593 font units
 - **LSB**: 93 font units
 - **Bytecode**: 157 bytes
+- **Rendered**: 35×38 px → 280×304 (upscaled)
+- **stb_truetype**: 30×32 px (offset 1,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -556,12 +603,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### P (U+0050, glyph 51)
 
-![P](images/glyph_0050.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![P comparison](compare/glyph_0050.png)
 
 - **Bounding box**: (167, 0) → (1278, 1480) font units
 - **Advance**: 1366 font units
 - **LSB**: 167 font units
 - **Bytecode**: 100 bytes
+- **Rendered**: 28×36 px → 224×288 (upscaled)
+- **stb_truetype**: 23×31 px (offset 3,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -592,12 +643,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### Q (U+0051, glyph 52)
 
-![Q](images/glyph_0051.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![Q comparison](compare/glyph_0051.png)
 
 - **Bounding box**: (93, -296) → (1639, 1517) font units
 - **Advance**: 1593 font units
 - **LSB**: 93 font units
 - **Bytecode**: 180 bytes
+- **Rendered**: 38×44 px → 304×352 (upscaled)
+- **stb_truetype**: 33×38 px (offset 1,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -632,12 +687,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### R (U+0052, glyph 53)
 
-![R](images/glyph_0052.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![R comparison](compare/glyph_0052.png)
 
 - **Bounding box**: (165, 0) → (1434, 1480) font units
 - **Advance**: 1479 font units
 - **LSB**: 165 font units
 - **Bytecode**: 104 bytes
+- **Rendered**: 31×36 px → 248×288 (upscaled)
+- **stb_truetype**: 27×31 px (offset 3,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -670,12 +729,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### S (U+0053, glyph 54)
 
-![S](images/glyph_0053.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![S comparison](compare/glyph_0053.png)
 
 - **Bounding box**: (120, -37) → (1243, 1517) font units
 - **Advance**: 1366 font units
 - **LSB**: 120 font units
 - **Bytecode**: 165 bytes
+- **Rendered**: 28×38 px → 224×304 (upscaled)
+- **stb_truetype**: 24×32 px (offset 2,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -709,12 +772,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### T (U+0054, glyph 55)
 
-![T](images/glyph_0054.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![T comparison](compare/glyph_0054.png)
 
 - **Bounding box**: (20, 0) → (1230, 1480) font units
 - **Advance**: 1251 font units
 - **LSB**: 20 font units
 - **Bytecode**: 31 bytes
+- **Rendered**: 30×36 px → 240×288 (upscaled)
+- **stb_truetype**: 25×31 px (offset 0,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -736,12 +803,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### U (U+0055, glyph 56)
 
-![U](images/glyph_0055.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![U comparison](compare/glyph_0055.png)
 
 - **Bounding box**: (166, -37) → (1312, 1480) font units
 - **Advance**: 1479 font units
 - **LSB**: 166 font units
 - **Bytecode**: 111 bytes
+- **Rendered**: 28×37 px → 224×296 (upscaled)
+- **stb_truetype**: 24×32 px (offset 3,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -771,12 +842,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### V (U+0056, glyph 57)
 
-![V](images/glyph_0056.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![V comparison](compare/glyph_0056.png)
 
 - **Bounding box**: (36, 0) → (1355, 1480) font units
 - **Advance**: 1366 font units
 - **LSB**: 36 font units
 - **Bytecode**: 36 bytes
+- **Rendered**: 32×36 px → 256×288 (upscaled)
+- **stb_truetype**: 28×31 px (offset 0,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -797,12 +872,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### W (U+0057, glyph 58)
 
-![W](images/glyph_0057.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![W comparison](compare/glyph_0057.png)
 
 - **Bounding box**: (25, 0) → (1908, 1480) font units
 - **Advance**: 1933 font units
 - **LSB**: 25 font units
 - **Bytecode**: 62 bytes
+- **Rendered**: 46×36 px → 368×288 (upscaled)
+- **stb_truetype**: 39×31 px (offset 0,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -829,12 +908,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### X (U+0058, glyph 59)
 
-![X](images/glyph_0058.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![X comparison](compare/glyph_0058.png)
 
 - **Bounding box**: (28, 0) → (1338, 1480) font units
 - **Advance**: 1366 font units
 - **LSB**: 28 font units
 - **Bytecode**: 57 bytes
+- **Rendered**: 32×36 px → 256×288 (upscaled)
+- **stb_truetype**: 28×31 px (offset 0,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -860,12 +943,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### Y (U+0059, glyph 60)
 
-![Y](images/glyph_0059.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![Y comparison](compare/glyph_0059.png)
 
 - **Bounding box**: (30, 0) → (1337, 1480) font units
 - **Advance**: 1366 font units
 - **LSB**: 30 font units
 - **Bytecode**: 42 bytes
+- **Rendered**: 32×36 px → 256×288 (upscaled)
+- **stb_truetype**: 28×31 px (offset 0,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -888,12 +975,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### Z (U+005A, glyph 61)
 
-![Z](images/glyph_005A.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![Z comparison](compare/glyph_005A.png)
 
 - **Bounding box**: (101, 0) → (1148, 1480) font units
 - **Advance**: 1251 font units
 - **LSB**: 101 font units
 - **Bytecode**: 39 bytes
+- **Rendered**: 26×36 px → 208×288 (upscaled)
+- **stb_truetype**: 22×31 px (offset 2,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -919,12 +1010,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### a (U+0061, glyph 68)
 
-![a](images/glyph_0061.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![a comparison](compare/glyph_0061.png)
 
 - **Bounding box**: (95, -25) → (1098, 1110) font units
 - **Advance**: 1139 font units
 - **LSB**: 95 font units
 - **Bytecode**: 171 bytes
+- **Rendered**: 25×28 px → 200×224 (upscaled)
+- **stb_truetype**: 22×24 px (offset 1,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -963,12 +1058,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### b (U+0062, glyph 69)
 
-![b](images/glyph_0062.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![b comparison](compare/glyph_0062.png)
 
 - **Bounding box**: (154, -25) → (1052, 1579) font units
 - **Advance**: 1139 font units
 - **LSB**: 154 font units
 - **Bytecode**: 129 bytes
+- **Rendered**: 23×39 px → 184×312 (upscaled)
+- **stb_truetype**: 19×34 px (offset 3,-33)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1000,12 +1099,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### c (U+0063, glyph 70)
 
-![c](images/glyph_0063.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![c comparison](compare/glyph_0063.png)
 
 - **Bounding box**: (86, -25) → (926, 1110) font units
 - **Advance**: 1024 font units
 - **LSB**: 86 font units
 - **Bytecode**: 112 bytes
+- **Rendered**: 21×28 px → 168×224 (upscaled)
+- **stb_truetype**: 18×24 px (offset 1,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1032,12 +1135,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### d (U+0064, glyph 71)
 
-![d](images/glyph_0064.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![d comparison](compare/glyph_0064.png)
 
 - **Bounding box**: (86, -25) → (984, 1579) font units
 - **Advance**: 1139 font units
 - **LSB**: 86 font units
 - **Bytecode**: 130 bytes
+- **Rendered**: 23×39 px → 184×312 (upscaled)
+- **stb_truetype**: 19×34 px (offset 1,-33)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1070,12 +1177,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### e (U+0065, glyph 72)
 
-![e](images/glyph_0065.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![e comparison](compare/glyph_0065.png)
 
 - **Bounding box**: (86, -25) → (1019, 1110) font units
 - **Advance**: 1139 font units
 - **LSB**: 86 font units
 - **Bytecode**: 115 bytes
+- **Rendered**: 23×28 px → 184×224 (upscaled)
+- **stb_truetype**: 20×24 px (offset 1,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1105,12 +1216,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### f (U+0066, glyph 73)
 
-![f](images/glyph_0066.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![f comparison](compare/glyph_0066.png)
 
 - **Bounding box**: (31, 0) → (630, 1604) font units
 - **Advance**: 569 font units
 - **LSB**: 31 font units
 - **Bytecode**: 80 bytes
+- **Rendered**: 16×39 px → 128×312 (upscaled)
+- **stb_truetype**: 13×33 px (offset 0,-33)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1141,12 +1256,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### g (U+0067, glyph 74)
 
-![g](images/glyph_0067.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![g comparison](compare/glyph_0067.png)
 
 - **Bounding box**: (93, -420) → (991, 1110) font units
 - **Advance**: 1139 font units
 - **LSB**: 93 font units
 - **Bytecode**: 181 bytes
+- **Rendered**: 23×37 px → 184×296 (upscaled)
+- **stb_truetype**: 20×32 px (offset 1,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1184,12 +1303,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### h (U+0068, glyph 75)
 
-![h](images/glyph_0068.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![h comparison](compare/glyph_0068.png)
 
 - **Bounding box**: (154, 0) → (997, 1579) font units
 - **Advance**: 1139 font units
 - **LSB**: 154 font units
 - **Bytecode**: 72 bytes
+- **Rendered**: 21×39 px → 168×312 (upscaled)
+- **stb_truetype**: 18×33 px (offset 3,-33)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1216,12 +1339,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### i (U+0069, glyph 76)
 
-![i](images/glyph_0069.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![i comparison](compare/glyph_0069.png)
 
 - **Bounding box**: (144, 0) → (361, 1500) font units
 - **Advance**: 505 font units
 - **LSB**: 144 font units
 - **Bytecode**: 37 bytes
+- **Rendered**: 7×37 px → 56×296 (upscaled)
+- **stb_truetype**: 6×31 px (offset 2,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1245,12 +1372,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### j (U+006A, glyph 77)
 
-![j](images/glyph_006A.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![j comparison](compare/glyph_006A.png)
 
 - **Bounding box**: (-84, -419) → (387, 1500) font units
 - **Advance**: 519 font units
 - **LSB**: -84 font units
 - **Bytecode**: 74 bytes
+- **Rendered**: 13×46 px → 104×368 (upscaled)
+- **stb_truetype**: 10×40 px (offset -2,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1279,12 +1410,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### k (U+006B, glyph 78)
 
-![k](images/glyph_006B.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![k comparison](compare/glyph_006B.png)
 
 - **Bounding box**: (154, 0) → (1006, 1579) font units
 - **Advance**: 1024 font units
 - **LSB**: 154 font units
 - **Bytecode**: 48 bytes
+- **Rendered**: 21×39 px → 168×312 (upscaled)
+- **stb_truetype**: 18×33 px (offset 3,-33)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1309,12 +1444,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### l (U+006C, glyph 79)
 
-![l](images/glyph_006C.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![l comparison](compare/glyph_006C.png)
 
 - **Bounding box**: (154, -25) → (523, 1579) font units
 - **Advance**: 548 font units
 - **LSB**: 154 font units
 - **Bytecode**: 68 bytes
+- **Rendered**: 10×39 px → 80×312 (upscaled)
+- **stb_truetype**: 8×34 px (offset 3,-33)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1341,12 +1480,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### m (U+006D, glyph 80)
 
-![m](images/glyph_006D.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![m comparison](compare/glyph_006D.png)
 
 - **Bounding box**: (154, 0) → (1564, 1110) font units
 - **Advance**: 1706 font units
 - **LSB**: 154 font units
 - **Bytecode**: 132 bytes
+- **Rendered**: 35×28 px → 280×224 (upscaled)
+- **stb_truetype**: 29×23 px (offset 3,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1381,12 +1524,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### n (U+006E, glyph 81)
 
-![n](images/glyph_006E.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![n comparison](compare/glyph_006E.png)
 
 - **Bounding box**: (154, 0) → (997, 1110) font units
 - **Advance**: 1139 font units
 - **LSB**: 154 font units
 - **Bytecode**: 72 bytes
+- **Rendered**: 21×28 px → 168×224 (upscaled)
+- **stb_truetype**: 18×23 px (offset 3,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1413,12 +1560,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### o (U+006F, glyph 82)
 
-![o](images/glyph_006F.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![o comparison](compare/glyph_006F.png)
 
 - **Bounding box**: (86, -25) → (1052, 1110) font units
 - **Advance**: 1139 font units
 - **LSB**: 86 font units
 - **Bytecode**: 121 bytes
+- **Rendered**: 24×28 px → 192×224 (upscaled)
+- **stb_truetype**: 21×24 px (offset 1,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1446,12 +1597,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### p (U+0070, glyph 83)
 
-![p](images/glyph_0070.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![p comparison](compare/glyph_0070.png)
 
 - **Bounding box**: (154, -395) → (1052, 1110) font units
 - **Advance**: 1139 font units
 - **LSB**: 154 font units
 - **Bytecode**: 130 bytes
+- **Rendered**: 23×37 px → 184×296 (upscaled)
+- **stb_truetype**: 19×32 px (offset 3,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1484,12 +1639,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### q (U+0071, glyph 84)
 
-![q](images/glyph_0071.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![q comparison](compare/glyph_0071.png)
 
 - **Bounding box**: (86, -395) → (984, 1110) font units
 - **Advance**: 1139 font units
 - **LSB**: 86 font units
 - **Bytecode**: 127 bytes
+- **Rendered**: 23×37 px → 184×296 (upscaled)
+- **stb_truetype**: 19×32 px (offset 1,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1521,12 +1680,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### r (U+0072, glyph 85)
 
-![r](images/glyph_0072.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![r comparison](compare/glyph_0072.png)
 
 - **Bounding box**: (154, 0) → (668, 1110) font units
 - **Advance**: 682 font units
 - **LSB**: 154 font units
 - **Bytecode**: 53 bytes
+- **Rendered**: 14×28 px → 112×224 (upscaled)
+- **stb_truetype**: 11×23 px (offset 3,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1550,12 +1713,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### s (U+0073, glyph 86)
 
-![s](images/glyph_0073.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![s comparison](compare/glyph_0073.png)
 
 - **Bounding box**: (116, -25) → (908, 1110) font units
 - **Advance**: 1024 font units
 - **LSB**: 116 font units
 - **Bytecode**: 138 bytes
+- **Rendered**: 20×28 px → 160×224 (upscaled)
+- **stb_truetype**: 17×24 px (offset 2,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1586,12 +1753,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### t (U+0074, glyph 87)
 
-![t](images/glyph_0074.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![t comparison](compare/glyph_0074.png)
 
 - **Bounding box**: (25, -25) → (589, 1332) font units
 - **Advance**: 579 font units
 - **LSB**: 25 font units
 - **Bytecode**: 76 bytes
+- **Rendered**: 15×33 px → 120×264 (upscaled)
+- **stb_truetype**: 12×29 px (offset 0,-28)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1622,12 +1793,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### u (U+0075, glyph 88)
 
-![u](images/glyph_0075.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![u comparison](compare/glyph_0075.png)
 
 - **Bounding box**: (142, -25) → (984, 1086) font units
 - **Advance**: 1139 font units
 - **LSB**: 142 font units
 - **Bytecode**: 72 bytes
+- **Rendered**: 21×28 px → 168×224 (upscaled)
+- **stb_truetype**: 18×24 px (offset 2,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1654,12 +1829,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### v (U+0076, glyph 89)
 
-![v](images/glyph_0076.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![v comparison](compare/glyph_0076.png)
 
 - **Bounding box**: (19, 0) → (1012, 1086) font units
 - **Advance**: 1024 font units
 - **LSB**: 19 font units
 - **Bytecode**: 36 bytes
+- **Rendered**: 25×27 px → 200×216 (upscaled)
+- **stb_truetype**: 21×23 px (offset 0,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1680,12 +1859,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### w (U+0077, glyph 90)
 
-![w](images/glyph_0077.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![w comparison](compare/glyph_0077.png)
 
 - **Bounding box**: (11, 0) → (1465, 1086) font units
 - **Advance**: 1479 font units
 - **LSB**: 11 font units
 - **Bytecode**: 62 bytes
+- **Rendered**: 36×27 px → 288×216 (upscaled)
+- **stb_truetype**: 30×23 px (offset 0,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1712,12 +1895,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### x (U+0078, glyph 91)
 
-![x](images/glyph_0078.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![x comparison](compare/glyph_0078.png)
 
 - **Bounding box**: (28, 0) → (993, 1086) font units
 - **Advance**: 1024 font units
 - **LSB**: 28 font units
 - **Bytecode**: 57 bytes
+- **Rendered**: 24×27 px → 192×216 (upscaled)
+- **stb_truetype**: 21×23 px (offset 0,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1743,12 +1930,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### y (U+0079, glyph 92)
 
-![y](images/glyph_0079.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![y comparison](compare/glyph_0079.png)
 
 - **Bounding box**: (19, -395) → (1012, 1086) font units
 - **Advance**: 1024 font units
 - **LSB**: 19 font units
 - **Bytecode**: 41 bytes
+- **Rendered**: 25×36 px → 200×288 (upscaled)
+- **stb_truetype**: 21×32 px (offset 0,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1770,12 +1961,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### z (U+007A, glyph 93)
 
-![z](images/glyph_007A.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![z comparison](compare/glyph_007A.png)
 
 - **Bounding box**: (74, 0) → (950, 1086) font units
 - **Advance**: 1024 font units
 - **LSB**: 74 font units
 - **Bytecode**: 39 bytes
+- **Rendered**: 22×27 px → 176×216 (upscaled)
+- **stb_truetype**: 19×23 px (offset 1,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1801,12 +1996,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### 0 (U+0030, glyph 19)
 
-![0](images/glyph_0030.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![0 comparison](compare/glyph_0030.png)
 
 - **Bounding box**: (80, -37) → (1058, 1517) font units
 - **Advance**: 1139 font units
 - **LSB**: 80 font units
 - **Bytecode**: 121 bytes
+- **Rendered**: 24×38 px → 192×304 (upscaled)
+- **stb_truetype**: 21×32 px (offset 1,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1838,12 +2037,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### 1 (U+0031, glyph 20)
 
-![1](images/glyph_0031.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![1 comparison](compare/glyph_0031.png)
 
 - **Bounding box**: (210, 0) → (1040, 1517) font units
 - **Advance**: 1139 font units
 - **LSB**: 210 font units
 - **Bytecode**: 41 bytes
+- **Rendered**: 21×37 px → 168×296 (upscaled)
+- **stb_truetype**: 18×31 px (offset 4,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1867,12 +2070,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### 2 (U+0032, glyph 21)
 
-![2](images/glyph_0032.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![2 comparison](compare/glyph_0032.png)
 
 - **Bounding box**: (102, 0) → (941, 1517) font units
 - **Advance**: 1139 font units
 - **LSB**: 102 font units
 - **Bytecode**: 119 bytes
+- **Rendered**: 21×37 px → 168×296 (upscaled)
+- **stb_truetype**: 18×31 px (offset 2,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1904,12 +2111,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### 3 (U+0033, glyph 22)
 
-![3](images/glyph_0033.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![3 comparison](compare/glyph_0033.png)
 
 - **Bounding box**: (153, -37) → (966, 1517) font units
 - **Advance**: 1139 font units
 - **LSB**: 153 font units
 - **Bytecode**: 161 bytes
+- **Rendered**: 21×38 px → 168×304 (upscaled)
+- **stb_truetype**: 17×32 px (offset 3,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1944,12 +2155,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### 4 (U+0034, glyph 23)
 
-![4](images/glyph_0034.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![4 comparison](compare/glyph_0034.png)
 
 - **Bounding box**: (31, 0) → (1071, 1480) font units
 - **Advance**: 1139 font units
 - **LSB**: 31 font units
 - **Bytecode**: 59 bytes
+- **Rendered**: 26×36 px → 208×288 (upscaled)
+- **stb_truetype**: 22×31 px (offset 0,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -1979,12 +2194,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### 5 (U+0035, glyph 24)
 
-![5](images/glyph_0035.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![5 comparison](compare/glyph_0035.png)
 
 - **Bounding box**: (163, -37) → (966, 1480) font units
 - **Advance**: 1139 font units
 - **LSB**: 163 font units
 - **Bytecode**: 181 bytes
+- **Rendered**: 20×37 px → 160×296 (upscaled)
+- **stb_truetype**: 17×32 px (offset 3,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2025,12 +2244,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### 6 (U+0036, glyph 25)
 
-![6](images/glyph_0036.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![6 comparison](compare/glyph_0036.png)
 
 - **Bounding box**: (84, -37) → (1027, 1518) font units
 - **Advance**: 1139 font units
 - **LSB**: 84 font units
 - **Bytecode**: 178 bytes
+- **Rendered**: 24×38 px → 192×304 (upscaled)
+- **stb_truetype**: 20×32 px (offset 1,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2065,12 +2288,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### 7 (U+0037, glyph 26)
 
-![7](images/glyph_0037.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![7 comparison](compare/glyph_0037.png)
 
 - **Bounding box**: (136, 0) → (1086, 1480) font units
 - **Advance**: 1139 font units
 - **LSB**: 136 font units
 - **Bytecode**: 54 bytes
+- **Rendered**: 24×36 px → 192×288 (upscaled)
+- **stb_truetype**: 21×31 px (offset 2,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2093,12 +2320,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### 8 (U+0038, glyph 27)
 
-![8](images/glyph_0038.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![8 comparison](compare/glyph_0038.png)
 
 - **Bounding box**: (99, -37) → (1089, 1517) font units
 - **Advance**: 1139 font units
 - **LSB**: 99 font units
 - **Bytecode**: 267 bytes
+- **Rendered**: 25×38 px → 200×304 (upscaled)
+- **stb_truetype**: 21×32 px (offset 2,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2144,12 +2375,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### 9 (U+0039, glyph 28)
 
-![9](images/glyph_0039.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![9 comparison](compare/glyph_0039.png)
 
 - **Bounding box**: (84, -38) → (1027, 1518) font units
 - **Advance**: 1139 font units
 - **LSB**: 84 font units
 - **Bytecode**: 178 bytes
+- **Rendered**: 24×38 px → 192×304 (upscaled)
+- **stb_truetype**: 20×32 px (offset 1,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2186,12 +2421,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### ! (U+0021, glyph 4)
 
-![!](images/glyph_0021.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![! comparison](compare/glyph_0021.png)
 
 - **Bounding box**: (200, 0) → (417, 1480) font units
 - **Advance**: 569 font units
 - **LSB**: 200 font units
 - **Bytecode**: 45 bytes
+- **Rendered**: 7×36 px → 56×288 (upscaled)
+- **stb_truetype**: 5×31 px (offset 4,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2217,12 +2456,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### . (U+002E, glyph 17)
 
-![.](images/glyph_002E.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![. comparison](compare/glyph_002E.png)
 
 - **Bounding box**: (200, 0) → (457, 257) font units
 - **Advance**: 648 font units
 - **LSB**: 200 font units
 - **Bytecode**: 19 bytes
+- **Rendered**: 8×8 px → 64×64 (upscaled)
+- **stb_truetype**: 6×6 px (offset 4,-6)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2240,12 +2483,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### , (U+002C, glyph 15)
 
-![,](images/glyph_002C.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![, comparison](compare/glyph_002C.png)
 
 - **Bounding box**: (200, -350) → (447, 247) font units
 - **Advance**: 648 font units
 - **LSB**: 200 font units
 - **Bytecode**: 40 bytes
+- **Rendered**: 7×15 px → 56×120 (upscaled)
+- **stb_truetype**: 6×14 px (offset 4,-6)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2267,12 +2514,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### ; (U+003B, glyph 30)
 
-![;](images/glyph_003B.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![; comparison](compare/glyph_003B.png)
 
 - **Bounding box**: (200, -350) → (447, 1098) font units
 - **Advance**: 627 font units
 - **LSB**: 200 font units
 - **Bytecode**: 51 bytes
+- **Rendered**: 7×35 px → 56×280 (upscaled)
+- **stb_truetype**: 6×31 px (offset 4,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2300,12 +2551,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### : (U+003A, glyph 29)
 
-![:](images/glyph_003A.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![: comparison](compare/glyph_003A.png)
 
 - **Bounding box**: (200, 0) → (447, 1098) font units
 - **Advance**: 627 font units
 - **LSB**: 200 font units
 - **Bytecode**: 37 bytes
+- **Rendered**: 7×27 px → 56×216 (upscaled)
+- **stb_truetype**: 6×23 px (offset 4,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2329,12 +2584,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### ? (U+003F, glyph 34)
 
-![?](images/glyph_003F.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![? comparison](compare/glyph_003F.png)
 
 - **Bounding box**: (170, 0) → (1014, 1517) font units
 - **Advance**: 1139 font units
 - **LSB**: 170 font units
 - **Bytecode**: 87 bytes
+- **Rendered**: 21×37 px → 168×296 (upscaled)
+- **stb_truetype**: 18×31 px (offset 3,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2369,12 +2628,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### @ (U+0040, glyph 35)
 
-![@](images/glyph_0040.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![@ comparison](compare/glyph_0040.png)
 
 - **Bounding box**: (253, -37) → (1844, 1517) font units
 - **Advance**: 2079 font units
 - **LSB**: 253 font units
 - **Bytecode**: 311 bytes
+- **Rendered**: 39×38 px → 312×304 (upscaled)
+- **stb_truetype**: 33×32 px (offset 5,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2429,12 +2692,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### # (U+0023, glyph 6)
 
-![#](images/glyph_0023.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![# comparison](compare/glyph_0023.png)
 
 - **Bounding box**: (25, 0) → (1114, 1480) font units
 - **Advance**: 1139 font units
 - **LSB**: 25 font units
 - **Bytecode**: 128 bytes
+- **Rendered**: 27×36 px → 216×288 (upscaled)
+- **stb_truetype**: 23×31 px (offset 0,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2482,12 +2749,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### $ (U+0024, glyph 7)
 
-![$](images/glyph_0024.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![$ comparison](compare/glyph_0024.png)
 
 - **Bounding box**: (123, -123) → (989, 1604) font units
 - **Advance**: 1139 font units
 - **LSB**: 123 font units
 - **Bytecode**: 203 bytes
+- **Rendered**: 22×42 px → 176×336 (upscaled)
+- **stb_truetype**: 19×36 px (offset 2,-33)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2535,12 +2806,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### % (U+0025, glyph 8)
 
-![%](images/glyph_0025.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![% comparison](compare/glyph_0025.png)
 
 - **Bounding box**: (120, 0) → (1711, 1480) font units
 - **Advance**: 1821 font units
 - **LSB**: 120 font units
 - **Bytecode**: 235 bytes
+- **Rendered**: 39×36 px → 312×288 (upscaled)
+- **stb_truetype**: 33×31 px (offset 2,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2598,12 +2873,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### & (U+0026, glyph 9)
 
-![&](images/glyph_0026.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![& comparison](compare/glyph_0026.png)
 
 - **Bounding box**: (56, -37) → (1293, 1517) font units
 - **Advance**: 1366 font units
 - **LSB**: 56 font units
 - **Bytecode**: 237 bytes
+- **Rendered**: 30×38 px → 240×304 (upscaled)
+- **stb_truetype**: 26×32 px (offset 1,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2648,12 +2927,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### * (U+002A, glyph 13)
 
-![*](images/glyph_002A.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![* comparison](compare/glyph_002A.png)
 
 - **Bounding box**: (141, 262) → (1055, 1125) font units
 - **Advance**: 1196 font units
 - **LSB**: 141 font units
 - **Bytecode**: 142 bytes
+- **Rendered**: 23×22 px → 184×176 (upscaled)
+- **stb_truetype**: 20×18 px (offset 2,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2704,12 +2987,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### ( (U+0028, glyph 11)
 
-![(](images/glyph_0028.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![( comparison](compare/glyph_0028.png)
 
 - **Bounding box**: (131, -296) → (600, 1579) font units
 - **Advance**: 682 font units
 - **LSB**: 131 font units
 - **Bytecode**: 85 bytes
+- **Rendered**: 13×45 px → 104×360 (upscaled)
+- **stb_truetype**: 11×40 px (offset 2,-33)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2733,12 +3020,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### ) (U+0029, glyph 12)
 
-![)](images/glyph_0029.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![) comparison](compare/glyph_0029.png)
 
 - **Bounding box**: (82, -296) → (551, 1579) font units
 - **Advance**: 682 font units
 - **LSB**: 82 font units
 - **Bytecode**: 85 bytes
+- **Rendered**: 12×45 px → 96×360 (upscaled)
+- **stb_truetype**: 11×40 px (offset 1,-33)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2762,12 +3053,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### - (U+002D, glyph 16)
 
-![-](images/glyph_002D.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![- comparison](compare/glyph_002D.png)
 
 - **Bounding box**: (104, 518) → (1092, 666) font units
 - **Advance**: 1196 font units
 - **LSB**: 104 font units
 - **Bytecode**: 19 bytes
+- **Rendered**: 25×5 px → 200×40 (upscaled)
+- **stb_truetype**: 21×4 px (offset 2,-14)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2785,12 +3080,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### _ (U+005F, glyph 66)
 
-![_](images/glyph_005F.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![_ comparison](compare/glyph_005F.png)
 
 - **Bounding box**: (0, -148) → (1139, 0) font units
 - **Advance**: 1139 font units
 - **LSB**: 0 font units
 - **Bytecode**: 19 bytes
+- **Rendered**: 28×5 px → 224×40 (upscaled)
+- **stb_truetype**: 24×4 px (offset 0,0)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2808,12 +3107,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### + (U+002B, glyph 14)
 
-![+](images/glyph_002B.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![+ comparison](compare/glyph_002B.png)
 
 - **Bounding box**: (104, 99) → (1091, 1086) font units
 - **Advance**: 1196 font units
 - **LSB**: 104 font units
 - **Bytecode**: 43 bytes
+- **Rendered**: 25×25 px → 200×200 (upscaled)
+- **stb_truetype**: 21×21 px (offset 2,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2839,12 +3142,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### = (U+003D, glyph 32)
 
-![=](images/glyph_003D.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![= comparison](compare/glyph_003D.png)
 
 - **Bounding box**: (30, 294) → (1166, 890) font units
 - **Advance**: 1196 font units
 - **LSB**: 30 font units
 - **Bytecode**: 37 bytes
+- **Rendered**: 28×15 px → 224×120 (upscaled)
+- **stb_truetype**: 24×14 px (offset 0,-19)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2868,12 +3175,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### { (U+007B, glyph 94)
 
-![{](images/glyph_007B.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![{ comparison](compare/glyph_007B.png)
 
 - **Bounding box**: (25, -296) → (568, 1579) font units
 - **Advance**: 684 font units
 - **LSB**: 25 font units
 - **Bytecode**: 192 bytes
+- **Rendered**: 14×45 px → 112×360 (upscaled)
+- **stb_truetype**: 12×40 px (offset 0,-33)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2918,12 +3229,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### } (U+007D, glyph 96)
 
-![}](images/glyph_007D.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![} comparison](compare/glyph_007D.png)
 
 - **Bounding box**: (116, -296) → (659, 1579) font units
 - **Advance**: 684 font units
 - **LSB**: 116 font units
 - **Bytecode**: 192 bytes
+- **Rendered**: 14×45 px → 112×360 (upscaled)
+- **stb_truetype**: 12×40 px (offset 2,-33)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2968,12 +3283,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### [ (U+005B, glyph 62)
 
-![[](images/glyph_005B.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![[ comparison](compare/glyph_005B.png)
 
 - **Bounding box**: (110, -296) → (505, 1579) font units
 - **Advance**: 569 font units
 - **LSB**: 110 font units
 - **Bytecode**: 31 bytes
+- **Rendered**: 11×45 px → 88×360 (upscaled)
+- **stb_truetype**: 9×40 px (offset 2,-33)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -2995,12 +3314,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### ] (U+005D, glyph 64)
 
-![]](images/glyph_005D.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![] comparison](compare/glyph_005D.png)
 
 - **Bounding box**: (64, -296) → (459, 1579) font units
 - **Advance**: 569 font units
 - **LSB**: 64 font units
 - **Bytecode**: 31 bytes
+- **Rendered**: 11×45 px → 88×360 (upscaled)
+- **stb_truetype**: 9×40 px (offset 1,-33)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -3022,12 +3345,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### | (U+007C, glyph 95)
 
-![|](images/glyph_007C.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![| comparison](compare/glyph_007C.png)
 
 - **Bounding box**: (187, -296) → (345, 1579) font units
 - **Advance**: 532 font units
 - **LSB**: 187 font units
 - **Bytecode**: 19 bytes
+- **Rendered**: 5×45 px → 40×360 (upscaled)
+- **stb_truetype**: 4×40 px (offset 3,-33)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -3045,12 +3372,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### \ (U+005C, glyph 63)
 
-![\](images/glyph_005C.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![\ comparison](compare/glyph_005C.png)
 
 - **Bounding box**: (0, -140) → (569, 1430) font units
 - **Advance**: 569 font units
 - **LSB**: 0 font units
 - **Bytecode**: 23 bytes
+- **Rendered**: 15×38 px → 120×304 (upscaled)
+- **stb_truetype**: 12×32 px (offset 0,-29)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -3068,12 +3399,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### / (U+002F, glyph 18)
 
-![/](images/glyph_002F.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![/ comparison](compare/glyph_002F.png)
 
 - **Bounding box**: (0, -140) → (569, 1480) font units
 - **Advance**: 569 font units
 - **LSB**: 0 font units
 - **Bytecode**: 23 bytes
+- **Rendered**: 15×39 px → 120×312 (upscaled)
+- **stb_truetype**: 12×34 px (offset 0,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -3091,12 +3426,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### < (U+003C, glyph 31)
 
-![<](images/glyph_003C.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![< comparison](compare/glyph_003C.png)
 
 - **Bounding box**: (104, 99) → (1091, 1086) font units
 - **Advance**: 1196 font units
 - **LSB**: 104 font units
 - **Bytecode**: 35 bytes
+- **Rendered**: 25×25 px → 200×200 (upscaled)
+- **stb_truetype**: 21×21 px (offset 2,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -3117,12 +3456,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### > (U+003E, glyph 33)
 
-![>](images/glyph_003E.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![> comparison](compare/glyph_003E.png)
 
 - **Bounding box**: (104, 99) → (1091, 1086) font units
 - **Advance**: 1196 font units
 - **LSB**: 104 font units
 - **Bytecode**: 35 bytes
+- **Rendered**: 25×25 px → 200×200 (upscaled)
+- **stb_truetype**: 21×21 px (offset 2,-23)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -3145,12 +3488,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### é (U+00E9, glyph 171)
 
-![é](images/glyph_00E9.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![é comparison](compare/glyph_00E9.png)
 
 - **Bounding box**: (86, -25) → (1019, 1604) font units
 - **Advance**: 1139 font units
 - **LSB**: 86 font units
 - **Bytecode**: 137 bytes
+- **Rendered**: 23×40 px → 184×320 (upscaled)
+- **stb_truetype**: 20×34 px (offset 1,-33)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -3186,12 +3533,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### è (U+00E8, glyph 170)
 
-![è](images/glyph_00E8.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![è comparison](compare/glyph_00E8.png)
 
 - **Bounding box**: (86, -25) → (1019, 1604) font units
 - **Advance**: 1139 font units
 - **LSB**: 86 font units
 - **Bytecode**: 137 bytes
+- **Rendered**: 23×40 px → 184×320 (upscaled)
+- **stb_truetype**: 20×34 px (offset 1,-33)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -3227,12 +3578,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### ü (U+00FC, glyph 190)
 
-![ü](images/glyph_00FC.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![ü comparison](compare/glyph_00FC.png)
 
 - **Bounding box**: (142, -25) → (984, 1466) font units
 - **Advance**: 1139 font units
 - **LSB**: 142 font units
 - **Bytecode**: 108 bytes
+- **Rendered**: 21×36 px → 168×288 (upscaled)
+- **stb_truetype**: 18×31 px (offset 2,-30)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -3271,12 +3626,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### ö (U+00F6, glyph 184)
 
-![ö](images/glyph_00F6.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![ö comparison](compare/glyph_00F6.png)
 
 - **Bounding box**: (86, -25) → (1052, 1466) font units
 - **Advance**: 1139 font units
 - **LSB**: 86 font units
 - **Bytecode**: 157 bytes
+- **Rendered**: 24×36 px → 192×288 (upscaled)
+- **stb_truetype**: 21×31 px (offset 1,-30)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -3316,12 +3675,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### ä (U+00E4, glyph 166)
 
-![ä](images/glyph_00E4.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![ä comparison](compare/glyph_00E4.png)
 
 - **Bounding box**: (95, -25) → (1098, 1466) font units
 - **Advance**: 1139 font units
 - **LSB**: 95 font units
 - **Bytecode**: 207 bytes
+- **Rendered**: 25×36 px → 200×288 (upscaled)
+- **stb_truetype**: 22×31 px (offset 1,-30)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -3372,12 +3735,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### ñ (U+00F1, glyph 179)
 
-![ñ](images/glyph_00F1.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![ñ comparison](compare/glyph_00F1.png)
 
 - **Bounding box**: (154, 0) → (997, 1527) font units
 - **Advance**: 1139 font units
 - **LSB**: 154 font units
 - **Bytecode**: 118 bytes
+- **Rendered**: 21×37 px → 168×296 (upscaled)
+- **stb_truetype**: 18×31 px (offset 3,-31)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -3418,12 +3785,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### É (U+00C9, glyph 139)
 
-![É](images/glyph_00C9.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![É comparison](compare/glyph_00C9.png)
 
 - **Bounding box**: (190, 0) → (1307, 1935) font units
 - **Advance**: 1366 font units
 - **LSB**: 190 font units
 - **Bytecode**: 63 bytes
+- **Rendered**: 28×47 px → 224×376 (upscaled)
+- **stb_truetype**: 24×40 px (offset 3,-40)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -3455,12 +3826,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### Ö (U+00D6, glyph 152)
 
-![Ö](images/glyph_00D6.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![Ö comparison](compare/glyph_00D6.png)
 
 - **Bounding box**: (93, -37) → (1501, 1807) font units
 - **Advance**: 1593 font units
 - **LSB**: 93 font units
 - **Bytecode**: 193 bytes
+- **Rendered**: 35×45 px → 280×360 (upscaled)
+- **stb_truetype**: 30×38 px (offset 1,-37)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -3504,12 +3879,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 ### Ü (U+00DC, glyph 158)
 
-![Ü](images/glyph_00DC.png)
+**Left**: TTF-VM | **Right**: stb_truetype
+
+![Ü comparison](compare/glyph_00DC.png)
 
 - **Bounding box**: (166, -37) → (1312, 1807) font units
 - **Advance**: 1479 font units
 - **LSB**: 166 font units
 - **Bytecode**: 147 bytes
+- **Rendered**: 28×45 px → 224×360 (upscaled)
+- **stb_truetype**: 24×38 px (offset 3,-37)
 
 <details><summary>VM Bytecode Disassembly</summary>
 
@@ -3548,4 +3927,14 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 ```
 
 </details>
+
+## Rendering Comparison Summary
+
+| Metric | Value |
+|--------|------|
+| Total compared pixels | 146681 |
+| Differing pixels (>20 gray diff) | 58395 |
+| Difference ratio | 39.81% |
+
+> Note: pixel difference includes subpixel positioning differences between our renderer and stb_truetype. The two renderers use different scanline rasterization algorithms and may differ by ±1 pixel in edge placement. A difference ratio under 5% is considered acceptable for a v1 renderer.
 

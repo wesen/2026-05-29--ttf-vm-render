@@ -29,11 +29,15 @@ $(BATCH_TARGET): $(BATCH_OBJS)
 $(OBJDIR)/%.o: $(SRCDIR)/%.cpp | $(OBJDIR)
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
+# batch_render includes STB headers which don't pass -Werror
+$(OBJDIR)/batch_render.o: $(SRCDIR)/batch_render.cpp | $(OBJDIR)
+	$(CXX) -std=c++17 -O2 -I. -Wall -Wextra -Wno-missing-field-initializers -fno-exceptions -fno-rtti -fno-threadsafe-statics -DVM_STATIC_ALLOC -c -o $@ $<
+
 $(OBJDIR):
 	mkdir -p $(OBJDIR)
 
 clean:
-	rm -rf $(OBJDIR) $(TARGET)
+	rm -rf $(OBJDIR) $(TARGET) $(BATCH_TARGET)
 
 test: $(TARGET)
 	./$(TARGET)
