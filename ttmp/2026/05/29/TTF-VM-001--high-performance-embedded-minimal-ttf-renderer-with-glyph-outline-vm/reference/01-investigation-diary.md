@@ -278,3 +278,81 @@ Identifying the correct repeat bit. The OpenType spec text says bit 7, but actua
 ### Technical details
 - fonttools flag constants: `flagRepeat=0x08, flagOnCurve=0x01, flagXShort=0x02, flagYShort=0x04, flagXsame=0x10, flagYsame=0x20, flagOverlapSimple=0x40, flagCubic=0x80`
 - Repeat semantics: repeat byte N means N+1 total occurrences (1 original + N repeats)
+
+## Step 5: Batch glyph atlas + VM disassembly report
+
+Created a batch rendering tool (`src/batch_render.cpp`) that renders 98 representative glyphs from Go-Regular.ttf at 48px with 8× subpixel AA, and produces a comprehensive Markdown report with embedded PNG images and expandable VM bytecode disassembly for each glyph.
+
+### Prompt Context
+
+**User prompt (verbatim):** "ok, render a whole of set of images and create a markdown document so i can look at them and understand what they represent and see the VM programs and all that. Store in the ticket. Then open with md-view view ... once the images are generated and the report is written."
+
+**Assistant interpretation:** Create a visual glyph atlas with rendered images and VM disassembly, stored in the ticket directory, then open it with md-view.
+
+**Inferred user intent:** Produce a browsable document that lets the user visually verify rendering quality and inspect the compiled VM bytecode for each glyph.
+
+**Commit (code):** b643c5c — "Add batch renderer + glyph atlas report with VM disassembly"
+
+### What I did
+
+1. Created `src/batch_render.cpp` — a standalone tool that:
+   - Parses and compiles the full font (666 glyphs)
+   - Renders 98 glyphs (A-Z, a-z, 0-9, punctuation, accented characters) at 48px with 8× AA
+   - Outputs PNG images via PGM→ImageMagick conversion
+   - Generates a comprehensive Markdown report with:
+     - Opcode reference table (all 15 opcodes)
+     - Pipeline diagram
+     - Font statistics (total/avg/max bytecode, simple vs compound count)
+     - Per-glyph: image, bounding box, advance, LSB, bytecode size, expandable disassembly
+2. Added a disassembler that shows absolute coordinates alongside delta operands for each VM instruction
+3. Integrated into Makefile as `batch_render` target
+4. Ran the tool → 98 PNG images + 116KB report in `ttmp/.../glyph-atlas/`
+
+### Why
+
+The user needs a single browsable document to visually assess rendering quality across the full character set and inspect the compiled VM bytecode. This serves as both a validation tool and a reference document for understanding the VM's operation.
+
+### What worked
+
+- The batch renderer compiled and ran cleanly
+- All 98 glyphs rendered successfully
+- Compound glyphs (é, ü, ö, etc.) render correctly using CALL/CALL_XY opcodes
+- PNG images produced via ImageMagick `convert` from PGM
+- The report format (images + expandable disassembly) is clean and navigable
+
+### What didn't work
+
+- Initial compilation had several C++ warnings-as-errors: `system()` return value unused, `snprintf` truncation, type mismatch in `std::max`, duplicate `hex` variable names. Fixed iteratively.
+
+### What I learned
+
+- 666 glyphs total: 513 simple, 153 compound, 0 empty
+- Total bytecode: 72,617 bytes (avg 109 bytes/glyph, max 1,038 bytes)
+- Compound glyphs use CALL/CALL_XY opcodes to reference sub-glyphs
+
+### What was tricky to build
+
+Getting the C++ to compile under `-Werror -Wall -Wextra` with `system()` and `snprintf` required careful handling of return values and buffer sizes.
+
+### What warrants a second pair of eyes
+
+- The disassembler assumes sequential execution (no branch/jump opcodes yet) — this is correct for v1 but will need updating for future opcodes
+- The `(void)system(...)` suppression is a code smell — should use `popen()` or direct libpng instead
+
+### What should be done in the future
+
+- Replace ImageMagick dependency with direct PNG writing (libpng or stb_image_write)
+- Add glyph-to-glyph comparison with freetype/fonttools reference images
+- Add a text string rendering example (kerning, spacing)
+
+### Code review instructions
+
+- File: `src/batch_render.cpp` — the disassemble() function and the main render loop
+- Run: `./batch_render /usr/share/fonts/fonts-go/Go-Regular.ttf <outdir> 48`
+- Check: open `<outdir>/glyph-atlas.md` and verify images appear
+
+### Technical details
+
+- Rendered at 48px with 8× subpixel AA for high-quality output
+- PNG conversion: `convert glyph_XXXX.pgm glyph_XXXX.png` (ImageMagick)
+- Report path: `ttmp/.../glyph-atlas/glyph-atlas.md`
