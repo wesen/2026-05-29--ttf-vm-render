@@ -198,3 +198,16 @@ Y-flip + winding interaction. After flipping Y, edge directions reverse. Negatin
 - Bytecode sizes: I=41B, V=36B, A=56B, O=157B, n=72B
 - Renders to PGM (8-bit grayscale coverage mask)
 DIARY_EOF
+
+## Step 3: Debugging session — identified TTF decoder coordinate bug
+
+Spent time debugging why glyph 'l' (U+006C) renders empty while most other glyphs work. Traced the issue to the TTF flag/coordinate parser: for certain flag byte patterns, the decoded coordinates are completely wrong (e.g., X=5165 instead of 351 for glyph 'l'). The issue is that the flag byte parsing or the subsequent coordinate data reading is consuming bytes at the wrong offsets, causing all downstream coordinates to be garbage. The bytecode compiled from these wrong coordinates produces edges that are off-screen.
+
+**Known working glyphs**: I, H, V, O, o, n (simple stems + curves)
+**Known broken glyphs**: l (empty), A (crossbar artifacts), e (counter artifacts)
+
+### What should be done next
+
+1. Debug the TTF decoder's flag/coordinate parsing for glyph 'l' by comparing byte-by-byte against a known-correct parser (fonttools).
+2. The core VM + rasterizer architecture is sound — the issue is entirely in the TTF input parsing.
+3. After fixing the decoder, re-verify all glyphs and test compound glyphs.
