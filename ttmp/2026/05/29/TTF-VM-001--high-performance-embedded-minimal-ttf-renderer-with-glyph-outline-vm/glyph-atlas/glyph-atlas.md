@@ -46,12 +46,12 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 | Metric | Value |
 |--------|------|
 | Total glyphs | 666 |
-| Simple glyphs | 513 |
-| Compound glyphs | 153 |
+| Simple glyphs | 508 |
+| Compound glyphs | 158 |
 | Empty/invalid | 0 |
-| Total bytecode | 72617 bytes |
-| Avg bytecode | 109 bytes/glyph |
-| Max bytecode | 1038 bytes |
+| Total bytecode | 75317 bytes |
+| Avg bytecode | 113 bytes/glyph |
+| Max bytecode | 1299 bytes |
 
 ## Uppercase Letters
 
@@ -1360,10 +1360,10 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
  14 | HLINE_I16    dx=-197            → (154,0)
  17 | CLOSE       
  18 | MOVE_I16     dx=-10   dy=1283   → (144,1283)
- 23 | LINE_I8      dx=0    dy=0      → (144,1283)
- 26 | HLINE_I16    dx=217             → (361,1283)
- 29 | VLINE_I16    dy=217             → (361,1500)
- 32 | HLINE_I16    dx=-217            → (144,1500)
+ 23 | VLINE_I16    dy=217             → (144,1500)
+ 26 | HLINE_I16    dx=217             → (361,1500)
+ 29 | VLINE_I16    dy=-217            → (361,1283)
+ 32 | HLINE_I16    dx=-217            → (144,1283)
  35 | CLOSE       
  36 | END         
 ```
@@ -1398,10 +1398,10 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
  45 | QUAD_I16     ctrl=(-34,-419) → (-84,-397)
  54 | CLOSE       
  55 | MOVE_I16     dx=253   dy=1680   → (169,1283)
- 60 | LINE_I8      dx=0    dy=0      → (169,1283)
- 63 | HLINE_I16    dx=218             → (387,1283)
- 66 | VLINE_I16    dy=217             → (387,1500)
- 69 | HLINE_I16    dx=-218            → (169,1500)
+ 60 | VLINE_I16    dy=217             → (169,1500)
+ 63 | HLINE_I16    dx=218             → (387,1500)
+ 66 | VLINE_I16    dy=-217            → (387,1283)
+ 69 | HLINE_I16    dx=-218            → (169,1283)
  72 | CLOSE       
  73 | END         
 ```
@@ -2428,7 +2428,7 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 - **Bounding box**: (200, 0) → (417, 1480) font units
 - **Advance**: 569 font units
 - **LSB**: 200 font units
-- **Bytecode**: 45 bytes
+- **Bytecode**: 47 bytes
 - **Rendered**: 7×36 px → 56×288 (upscaled)
 - **stb_truetype**: 5×31 px (offset 4,-31)
 
@@ -2442,14 +2442,14 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
  14 | HLINE_I16    dx=-217            → (200,0)
  17 | CLOSE       
  18 | MOVE_I16     dx=35    dy=407    → (235,407)
- 23 | LINE_I8      dx=0    dy=0      → (235,407)
- 26 | HLINE_I16    dx=148             → (383,407)
- 29 | LINE_I16     dx=24    dy=777    → (407,1184)
- 34 | VLINE_I16    dy=296             → (407,1480)
- 37 | HLINE_I16    dx=-197            → (210,1480)
- 40 | VLINE_I16    dy=-296            → (210,1184)
- 43 | CLOSE       
- 44 | END         
+ 23 | LINE_I16     dx=-25   dy=777    → (210,1184)
+ 28 | VLINE_I16    dy=296             → (210,1480)
+ 31 | HLINE_I16    dx=197             → (407,1480)
+ 34 | VLINE_I16    dy=-296            → (407,1184)
+ 37 | LINE_I16     dx=-24   dy=-777   → (383,407)
+ 42 | HLINE_I16    dx=-148            → (235,407)
+ 45 | CLOSE       
+ 46 | END         
 ```
 
 </details>
@@ -2521,7 +2521,7 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 - **Bounding box**: (200, -350) → (447, 1098) font units
 - **Advance**: 627 font units
 - **LSB**: 200 font units
-- **Bytecode**: 51 bytes
+- **Bytecode**: 58 bytes
 - **Rendered**: 7×35 px → 56×280 (upscaled)
 - **stb_truetype**: 6×31 px (offset 4,-23)
 
@@ -2535,16 +2535,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
  14 | HLINE_I16    dx=-247            → (200,851)
  17 | CLOSE       
  18 | MOVE_I16     dx=0     dy=-1201  → (200,-350)
- 23 | LINE_I8      dx=0    dy=0      → (200,-350)
- 26 | LINE_I16     dx=247   dy=383    → (447,33)
- 31 | VLINE_I16    dy=214             → (447,247)
- 34 | HLINE_I16    dx=-247            → (200,247)
- 37 | VLINE_I16    dy=-247            → (200,0)
- 40 | HLINE_I8     dx=96              → (296,0)
- 42 | VLINE_I8     dy=-20             → (296,-20)
- 44 | LINE_I16     dx=-96   dy=-256   → (200,-276)
- 49 | CLOSE       
- 50 | END         
+ 23 | VLINE_I8     dy=74              → (200,-276)
+ 25 | QUAD_I16     ctrl=(296,-249) → (296,-20)
+ 34 | VLINE_I8     dy=20              → (296,0)
+ 36 | HLINE_I8     dx=-96             → (200,0)
+ 38 | VLINE_I16    dy=247             → (200,247)
+ 41 | HLINE_I16    dx=247             → (447,247)
+ 44 | VLINE_I16    dy=-214            → (447,33)
+ 47 | QUAD_I16     ctrl=(447,-350) → (200,-350)
+ 56 | CLOSE       
+ 57 | END         
 ```
 
 </details>
@@ -2572,10 +2572,10 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
  14 | HLINE_I16    dx=-247            → (200,0)
  17 | CLOSE       
  18 | MOVE_I16     dx=0     dy=851    → (200,851)
- 23 | LINE_I8      dx=0    dy=0      → (200,851)
- 26 | HLINE_I16    dx=247             → (447,851)
- 29 | VLINE_I16    dy=247             → (447,1098)
- 32 | HLINE_I16    dx=-247            → (200,1098)
+ 23 | VLINE_I16    dy=247             → (200,1098)
+ 26 | HLINE_I16    dx=247             → (447,1098)
+ 29 | VLINE_I16    dy=-247            → (447,851)
+ 32 | HLINE_I16    dx=-247            → (200,851)
  35 | CLOSE       
  36 | END         
 ```
@@ -2591,7 +2591,7 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 - **Bounding box**: (170, 0) → (1014, 1517) font units
 - **Advance**: 1139 font units
 - **LSB**: 170 font units
-- **Bytecode**: 87 bytes
+- **Bytecode**: 122 bytes
 - **Rendered**: 21×37 px → 168×296 (upscaled)
 - **stb_truetype**: 18×31 px (offset 3,-31)
 
@@ -2605,23 +2605,23 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
  14 | HLINE_I16    dx=-197            → (396,0)
  17 | CLOSE       
  18 | MOVE_I16     dx=0     dy=395    → (396,395)
- 23 | LINE_I8      dx=0    dy=0      → (396,395)
- 26 | HLINE_I16    dx=197             → (593,395)
- 29 | VLINE_I8     dy=110             → (593,505)
- 31 | LINE_I16     dx=30    dy=189    → (623,694)
- 36 | LINE_I16     dx=129   dy=127    → (752,821)
- 41 | LINE_I8      dx=71   dy=50     → (823,871)
- 44 | LINE_I16     dx=191   dy=300    → (1014,1171)
- 49 | LINE_I16     dx=-470  dy=346    → (544,1517)
- 54 | LINE_I16     dx=-374  dy=-50    → (170,1467)
- 59 | VLINE_I16    dy=-167            → (170,1300)
- 62 | LINE_I16     dx=359   dy=69     → (529,1369)
- 67 | LINE_I16     dx=275   dy=-197   → (804,1172)
- 72 | LINE_I16     dx=-176  dy=-281   → (628,891)
- 77 | LINE_I8      dx=-79  dy=-69    → (549,822)
- 80 | LINE_I16     dx=-153  dy=-373   → (396,449)
- 85 | CLOSE       
- 86 | END         
+ 23 | VLINE_I8     dy=54              → (396,449)
+ 25 | QUAD_I16     ctrl=(396,694) → (549,822)
+ 34 | LINE_I8      dx=79   dy=69     → (628,891)
+ 37 | QUAD_I16     ctrl=(804,1028) → (804,1172)
+ 46 | QUAD_I16     ctrl=(804,1369) → (529,1369)
+ 55 | QUAD_I16     ctrl=(355,1369) → (170,1300)
+ 64 | VLINE_I16    dy=167             → (170,1467)
+ 67 | QUAD_I16     ctrl=(349,1517) → (544,1517)
+ 76 | QUAD_I16     ctrl=(1014,1517) → (1014,1171)
+ 85 | QUAD_I16     ctrl=(1014,991) → (823,871)
+ 94 | LINE_I8      dx=-71  dy=-50    → (752,821)
+ 97 | QUAD_I16     ctrl=(653,759) → (623,694)
+106 | QUAD_I16     ctrl=(593,629) → (593,505)
+115 | VLINE_I8     dy=-110            → (593,395)
+117 | HLINE_I16    dx=-197            → (396,395)
+120 | CLOSE       
+121 | END         
 ```
 
 </details>
@@ -2813,7 +2813,7 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 - **Bounding box**: (120, 0) → (1711, 1480) font units
 - **Advance**: 1821 font units
 - **LSB**: 120 font units
-- **Bytecode**: 235 bytes
+- **Bytecode**: 303 bytes
 - **Rendered**: 39×36 px → 312×288 (upscaled)
 - **stb_truetype**: 33×31 px (offset 2,-31)
 
@@ -2827,46 +2827,46 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
  18 | HLINE_I16    dx=-155            → (250,0)
  21 | CLOSE       
  22 | MOVE_I16     dx=-130  dy=1116   → (120,1116)
- 27 | LINE_I8      dx=0    dy=0      → (120,1116)
- 30 | LINE_I16     dx=84    dy=-276   → (204,840)
- 35 | LINE_I16     dx=244   dy=-100   → (448,740)
- 40 | LINE_I16     dx=241   dy=99     → (689,839)
- 45 | LINE_I16     dx=86    dy=271    → (775,1110)
- 50 | LINE_I16     dx=-86   dy=271    → (689,1381)
- 55 | LINE_I16     dx=-242  dy=99     → (447,1480)
- 60 | LINE_I16     dx=-241  dy=-99    → (206,1381)
- 65 | CLOSE       
- 66 | MOVE_I16     dx=78    dy=-266   → (284,1115)
- 71 | QUAD_I16     ctrl=(284,999) → (328,924)
- 80 | QUAD_I8      ctrl=(373,849) → (447,849)
- 85 | QUAD_I8      ctrl=(521,849) → (566,923)
- 90 | QUAD_I16     ctrl=(611,998) → (611,1110)
- 99 | QUAD_I16     ctrl=(611,1223) → (566,1297)
-108 | QUAD_I8      ctrl=(521,1372) → (447,1372)
-113 | QUAD_I8      ctrl=(374,1372) → (329,1298)
-118 | QUAD_I16     ctrl=(284,1224) → (284,1115)
-127 | CLOSE       
-128 | MOVE_I16     dx=772   dy=-702   → (1056,413)
-133 | LINE_I8      dx=0    dy=0      → (1056,413)
-136 | LINE_I16     dx=84    dy=-276   → (1140,137)
-141 | LINE_I16     dx=244   dy=-100   → (1384,37)
-146 | LINE_I16     dx=242   dy=99     → (1626,136)
-151 | LINE_I16     dx=85    dy=271    → (1711,407)
-156 | LINE_I16     dx=-90   dy=270    → (1621,677)
-161 | LINE_I16     dx=-237  dy=100    → (1384,777)
-166 | LINE_I16     dx=-237  dy=-99    → (1147,678)
-171 | CLOSE       
-172 | MOVE_I16     dx=73    dy=-276   → (1220,402)
-177 | QUAD_I16     ctrl=(1220,296) → (1264,221)
-186 | QUAD_I8      ctrl=(1309,146) → (1384,146)
-191 | QUAD_I8      ctrl=(1457,146) → (1502,220)
-196 | QUAD_I16     ctrl=(1547,295) → (1547,397)
-205 | QUAD_I16     ctrl=(1547,520) → (1502,594)
-214 | QUAD_I8      ctrl=(1457,669) → (1384,669)
-219 | QUAD_I8      ctrl=(1310,669) → (1265,595)
-224 | QUAD_I16     ctrl=(1220,521) → (1220,402)
-233 | CLOSE       
-234 | END         
+ 27 | QUAD_I16     ctrl=(120,1283) → (206,1381)
+ 36 | QUAD_I16     ctrl=(292,1480) → (447,1480)
+ 45 | QUAD_I16     ctrl=(604,1480) → (689,1381)
+ 54 | QUAD_I16     ctrl=(775,1282) → (775,1110)
+ 63 | QUAD_I16     ctrl=(775,939) → (689,839)
+ 72 | QUAD_I16     ctrl=(604,740) → (448,740)
+ 81 | QUAD_I16     ctrl=(289,740) → (204,840)
+ 90 | QUAD_I16     ctrl=(120,940) → (120,1116)
+ 99 | CLOSE       
+100 | MOVE_I16     dx=164   dy=-1     → (284,1115)
+105 | QUAD_I16     ctrl=(284,999) → (328,924)
+114 | QUAD_I8      ctrl=(373,849) → (447,849)
+119 | QUAD_I8      ctrl=(521,849) → (566,923)
+124 | QUAD_I16     ctrl=(611,998) → (611,1110)
+133 | QUAD_I16     ctrl=(611,1223) → (566,1297)
+142 | QUAD_I8      ctrl=(521,1372) → (447,1372)
+147 | QUAD_I8      ctrl=(374,1372) → (329,1298)
+152 | QUAD_I16     ctrl=(284,1224) → (284,1115)
+161 | CLOSE       
+162 | MOVE_I16     dx=772   dy=-702   → (1056,413)
+167 | QUAD_I16     ctrl=(1056,580) → (1147,678)
+176 | QUAD_I16     ctrl=(1238,777) → (1384,777)
+185 | QUAD_I16     ctrl=(1531,777) → (1621,677)
+194 | QUAD_I16     ctrl=(1711,578) → (1711,407)
+203 | QUAD_I16     ctrl=(1711,236) → (1626,136)
+212 | QUAD_I16     ctrl=(1541,37) → (1384,37)
+221 | QUAD_I16     ctrl=(1225,37) → (1140,137)
+230 | QUAD_I16     ctrl=(1056,237) → (1056,413)
+239 | CLOSE       
+240 | MOVE_I16     dx=164   dy=-11    → (1220,402)
+245 | QUAD_I16     ctrl=(1220,296) → (1264,221)
+254 | QUAD_I8      ctrl=(1309,146) → (1384,146)
+259 | QUAD_I8      ctrl=(1457,146) → (1502,220)
+264 | QUAD_I16     ctrl=(1547,295) → (1547,397)
+273 | QUAD_I16     ctrl=(1547,520) → (1502,594)
+282 | QUAD_I8      ctrl=(1457,669) → (1384,669)
+287 | QUAD_I8      ctrl=(1310,669) → (1265,595)
+292 | QUAD_I16     ctrl=(1220,521) → (1220,402)
+301 | CLOSE       
+302 | END         
 ```
 
 </details>
@@ -2934,7 +2934,7 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 - **Bounding box**: (141, 262) → (1055, 1125) font units
 - **Advance**: 1196 font units
 - **LSB**: 141 font units
-- **Bytecode**: 142 bytes
+- **Bytecode**: 158 bytes
 - **Rendered**: 23×22 px → 184×176 (upscaled)
 - **stb_truetype**: 20×18 px (offset 2,-23)
 
@@ -2949,38 +2949,38 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
  23 | LINE_I16     dx=-51   dy=360    → (495,1125)
  28 | CLOSE       
  29 | MOVE_I16     dx=-354  dy=-403   → (141,722)
- 34 | LINE_I8      dx=0    dy=0      → (141,722)
- 37 | LINE_I16     dx=358   dy=-63    → (499,659)
- 42 | LINE_I8      dx=5    dy=53     → (504,712)
- 45 | LINE_I8      dx=29   dy=49     → (533,761)
- 48 | LINE_I16     dx=-328  dy=158    → (205,919)
- 53 | LINE_I8      dx=-32  dy=-100   → (173,819)
- 56 | CLOSE       
- 57 | MOVE_I16     dx=818   dy=99     → (991,918)
- 62 | LINE_I8      dx=0    dy=0      → (991,918)
- 65 | LINE_I16     dx=-326  dy=-161   → (665,757)
- 70 | LINE_I8      dx=27   dy=-46    → (692,711)
- 73 | LINE_I8      dx=6    dy=-57    → (698,654)
- 76 | LINE_I16     dx=357   dy=66     → (1055,720)
- 81 | LINE_I8      dx=-32  dy=98     → (1023,818)
- 84 | CLOSE       
- 85 | MOVE_I16     dx=-75   dy=-435   → (948,383)
- 90 | LINE_I8      dx=0    dy=0      → (948,383)
- 93 | LINE_I16     dx=-254  dy=261    → (694,644)
- 98 | LINE_I8      dx=-35  dy=-40    → (659,604)
-101 | LINE_I8      dx=-53  dy=-22    → (606,582)
-104 | LINE_I16     dx=174   dy=-320   → (780,262)
-109 | LINE_I8      dx=83   dy=59     → (863,321)
-112 | CLOSE       
-113 | MOVE_I16     dx=-441  dy=-59    → (422,262)
-118 | LINE_I8      dx=0    dy=0      → (422,262)
-121 | LINE_I16     dx=170   dy=321    → (592,583)
-126 | LINE_I8      dx=-49  dy=21     → (543,604)
-129 | LINE_I8      dx=-39  dy=42     → (504,646)
-132 | LINE_I16     dx=-250  dy=-263   → (254,383)
-137 | LINE_I8      dx=85   dy=-62    → (339,321)
-140 | CLOSE       
-141 | END         
+ 34 | LINE_I8      dx=32   dy=97     → (173,819)
+ 37 | LINE_I8      dx=32   dy=100    → (205,919)
+ 40 | LINE_I16     dx=328   dy=-158   → (533,761)
+ 45 | QUAD_I8      ctrl=(513,742) → (504,712)
+ 50 | QUAD_I8      ctrl=(494,685) → (499,659)
+ 55 | LINE_I16     dx=-358  dy=63     → (141,722)
+ 60 | CLOSE       
+ 61 | MOVE_I16     dx=850   dy=196    → (991,918)
+ 66 | LINE_I8      dx=32   dy=-100   → (1023,818)
+ 69 | LINE_I8      dx=32   dy=-98    → (1055,720)
+ 72 | LINE_I16     dx=-357  dy=-66    → (698,654)
+ 77 | QUAD_I8      ctrl=(701,681) → (692,711)
+ 82 | QUAD_I8      ctrl=(684,740) → (665,757)
+ 87 | LINE_I16     dx=326   dy=161    → (991,918)
+ 92 | CLOSE       
+ 93 | MOVE_I16     dx=-43   dy=-535   → (948,383)
+ 98 | LINE_I8      dx=-85  dy=-62    → (863,321)
+101 | LINE_I8      dx=-83  dy=-59    → (780,262)
+104 | LINE_I16     dx=-174  dy=320    → (606,582)
+109 | QUAD_I8      ctrl=(633,586) → (659,604)
+114 | QUAD_I8      ctrl=(684,622) → (694,644)
+119 | LINE_I16     dx=254   dy=-261   → (948,383)
+124 | CLOSE       
+125 | MOVE_I16     dx=-526  dy=-121   → (422,262)
+130 | LINE_I8      dx=-83  dy=59     → (339,321)
+133 | LINE_I8      dx=-85  dy=62     → (254,383)
+136 | LINE_I16     dx=250   dy=263    → (504,646)
+141 | QUAD_I8      ctrl=(517,623) → (543,604)
+146 | QUAD_I8      ctrl=(566,585) → (592,583)
+151 | LINE_I16     dx=-170  dy=-321   → (422,262)
+156 | CLOSE       
+157 | END         
 ```
 
 </details>
@@ -3163,10 +3163,10 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
  14 | HLINE_I16    dx=-1136           → (30,294)
  17 | CLOSE       
  18 | MOVE_I16     dx=0     dy=426    → (30,720)
- 23 | LINE_I8      dx=0    dy=0      → (30,720)
- 26 | HLINE_I16    dx=1136            → (1166,720)
- 29 | VLINE_I16    dy=170             → (1166,890)
- 32 | HLINE_I16    dx=-1136           → (30,890)
+ 23 | VLINE_I16    dy=170             → (30,890)
+ 26 | HLINE_I16    dx=1136            → (1166,890)
+ 29 | VLINE_I16    dy=-170            → (1166,720)
+ 32 | HLINE_I16    dx=-1136           → (30,720)
  35 | CLOSE       
  36 | END         
 ```
@@ -3608,16 +3608,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
  67 | HLINE_I16    dx=-197            → (787,0)
  70 | CLOSE       
  71 | MOVE_I16     dx=-508  dy=1293   → (279,1293)
- 76 | LINE_I8      dx=0    dy=0      → (279,1293)
- 79 | HLINE_I16    dx=173             → (452,1293)
- 82 | VLINE_I16    dy=173             → (452,1466)
- 85 | HLINE_I16    dx=-173            → (279,1466)
+ 76 | VLINE_I16    dy=173             → (279,1466)
+ 79 | HLINE_I16    dx=173             → (452,1466)
+ 82 | VLINE_I16    dy=-173            → (452,1293)
+ 85 | HLINE_I16    dx=-173            → (279,1293)
  88 | CLOSE       
- 89 | MOVE_I16     dx=395   dy=-173   → (674,1293)
- 94 | LINE_I8      dx=0    dy=0      → (674,1293)
- 97 | HLINE_I16    dx=173             → (847,1293)
-100 | VLINE_I16    dy=173             → (847,1466)
-103 | HLINE_I16    dx=-173            → (674,1466)
+ 89 | MOVE_I16     dx=395   dy=0      → (674,1293)
+ 94 | VLINE_I16    dy=173             → (674,1466)
+ 97 | HLINE_I16    dx=173             → (847,1466)
+100 | VLINE_I16    dy=-173            → (847,1293)
+103 | HLINE_I16    dx=-173            → (674,1293)
 106 | CLOSE       
 107 | END         
 ```
@@ -3657,16 +3657,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 110 | QUAD_I16     ctrl=(299,123) → (565,123)
 119 | CLOSE       
 120 | MOVE_I16     dx=-280  dy=1170   → (285,1293)
-125 | LINE_I8      dx=0    dy=0      → (285,1293)
-128 | HLINE_I16    dx=173             → (458,1293)
-131 | VLINE_I16    dy=173             → (458,1466)
-134 | HLINE_I16    dx=-173            → (285,1466)
+125 | VLINE_I16    dy=173             → (285,1466)
+128 | HLINE_I16    dx=173             → (458,1466)
+131 | VLINE_I16    dy=-173            → (458,1293)
+134 | HLINE_I16    dx=-173            → (285,1293)
 137 | CLOSE       
-138 | MOVE_I16     dx=395   dy=-173   → (680,1293)
-143 | LINE_I8      dx=0    dy=0      → (680,1293)
-146 | HLINE_I16    dx=173             → (853,1293)
-149 | VLINE_I16    dy=173             → (853,1466)
-152 | HLINE_I16    dx=-173            → (680,1466)
+138 | MOVE_I16     dx=395   dy=0      → (680,1293)
+143 | VLINE_I16    dy=173             → (680,1466)
+146 | HLINE_I16    dx=173             → (853,1466)
+149 | VLINE_I16    dy=-173            → (853,1293)
+152 | HLINE_I16    dx=-173            → (680,1293)
 155 | CLOSE       
 156 | END         
 ```
@@ -3717,16 +3717,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 160 | QUAD_I16     ctrl=(611,136) → (745,245)
 169 | CLOSE       
 170 | MOVE_I16     dx=-469  dy=1048   → (276,1293)
-175 | LINE_I8      dx=0    dy=0      → (276,1293)
-178 | HLINE_I16    dx=173             → (449,1293)
-181 | VLINE_I16    dy=173             → (449,1466)
-184 | HLINE_I16    dx=-173            → (276,1466)
+175 | VLINE_I16    dy=173             → (276,1466)
+178 | HLINE_I16    dx=173             → (449,1466)
+181 | VLINE_I16    dy=-173            → (449,1293)
+184 | HLINE_I16    dx=-173            → (276,1293)
 187 | CLOSE       
-188 | MOVE_I16     dx=395   dy=-173   → (671,1293)
-193 | LINE_I8      dx=0    dy=0      → (671,1293)
-196 | HLINE_I16    dx=173             → (844,1293)
-199 | VLINE_I16    dy=173             → (844,1466)
-202 | HLINE_I16    dx=-173            → (671,1466)
+188 | MOVE_I16     dx=395   dy=0      → (671,1293)
+193 | VLINE_I16    dy=173             → (671,1466)
+196 | HLINE_I16    dx=173             → (844,1466)
+199 | VLINE_I16    dy=-173            → (844,1293)
+202 | HLINE_I16    dx=-173            → (671,1293)
 205 | CLOSE       
 206 | END         
 ```
@@ -3742,7 +3742,7 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 - **Bounding box**: (154, 0) → (997, 1527) font units
 - **Advance**: 1139 font units
 - **LSB**: 154 font units
-- **Bytecode**: 118 bytes
+- **Bytecode**: 144 bytes
 - **Rendered**: 21×37 px → 168×296 (upscaled)
 - **stb_truetype**: 18×31 px (offset 3,-31)
 
@@ -3765,20 +3765,20 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
  67 | HLINE_I16    dx=-197            → (154,0)
  70 | CLOSE       
  71 | MOVE_I16     dx=75    dy=1293   → (229,1293)
- 76 | LINE_I8      dx=0    dy=0      → (229,1293)
- 79 | HLINE_I8     dx=123             → (352,1293)
- 81 | LINE_I8      dx=77   dy=110    → (429,1403)
- 84 | LINE_I8      dx=86   dy=-34    → (515,1369)
- 87 | LINE_I8      dx=60   dy=-37    → (575,1332)
- 90 | LINE_I16     dx=135   dy=-39    → (710,1293)
- 95 | LINE_I16     dx=185   dy=234    → (895,1527)
-100 | HLINE_I8     dx=-123            → (772,1527)
-102 | LINE_I8      dx=-77  dy=-110   → (695,1417)
-105 | LINE_I8      dx=-86  dy=35     → (609,1452)
-108 | LINE_I8      dx=-60  dy=37     → (549,1489)
-111 | LINE_I16     dx=-135  dy=38     → (414,1527)
-116 | CLOSE       
-117 | END         
+ 76 | QUAD_I16     ctrl=(241,1527) → (414,1527)
+ 85 | QUAD_I16     ctrl=(487,1527) → (549,1489)
+ 94 | LINE_I8      dx=60   dy=-37    → (609,1452)
+ 97 | QUAD_I8      ctrl=(665,1417) → (695,1417)
+102 | QUAD_I8      ctrl=(763,1417) → (772,1527)
+107 | HLINE_I8     dx=123             → (895,1527)
+109 | QUAD_I16     ctrl=(884,1293) → (710,1293)
+118 | QUAD_I16     ctrl=(637,1293) → (575,1332)
+127 | LINE_I8      dx=-60  dy=37     → (515,1369)
+130 | QUAD_I8      ctrl=(459,1403) → (429,1403)
+135 | QUAD_I8      ctrl=(361,1403) → (352,1293)
+140 | HLINE_I8     dx=-123            → (229,1293)
+142 | CLOSE       
+143 | END         
 ```
 
 </details>
@@ -3792,7 +3792,7 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 - **Bounding box**: (190, 0) → (1307, 1935) font units
 - **Advance**: 1366 font units
 - **LSB**: 190 font units
-- **Bytecode**: 63 bytes
+- **Bytecode**: 65 bytes
 - **Rendered**: 28×47 px → 224×376 (upscaled)
 - **stb_truetype**: 24×40 px (offset 3,-40)
 
@@ -3814,12 +3814,12 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
  38 | HLINE_I16    dx=-1117           → (190,0)
  41 | CLOSE       
  42 | MOVE_I16     dx=407   dy=1614   → (597,1614)
- 47 | LINE_I8      dx=0    dy=0      → (597,1614)
- 50 | HLINE_I16    dx=148             → (745,1614)
- 53 | LINE_I16     dx=321   dy=321    → (1066,1935)
- 58 | HLINE_I16    dx=-228            → (838,1935)
- 61 | CLOSE       
- 62 | END         
+ 47 | LINE_I16     dx=241   dy=321    → (838,1935)
+ 52 | HLINE_I16    dx=228             → (1066,1935)
+ 55 | LINE_I16     dx=-321  dy=-321   → (745,1614)
+ 60 | HLINE_I16    dx=-148            → (597,1614)
+ 63 | CLOSE       
+ 64 | END         
 ```
 
 </details>
@@ -3861,16 +3861,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 146 | QUAD_I16     ctrl=(569,120) → (790,120)
 155 | CLOSE       
 156 | MOVE_I16     dx=-278  dy=1514   → (512,1634)
-161 | LINE_I8      dx=0    dy=0      → (512,1634)
-164 | HLINE_I16    dx=173             → (685,1634)
-167 | VLINE_I16    dy=173             → (685,1807)
-170 | HLINE_I16    dx=-173            → (512,1807)
+161 | VLINE_I16    dy=173             → (512,1807)
+164 | HLINE_I16    dx=173             → (685,1807)
+167 | VLINE_I16    dy=-173            → (685,1634)
+170 | HLINE_I16    dx=-173            → (512,1634)
 173 | CLOSE       
-174 | MOVE_I16     dx=395   dy=-173   → (907,1634)
-179 | LINE_I8      dx=0    dy=0      → (907,1634)
-182 | HLINE_I16    dx=173             → (1080,1634)
-185 | VLINE_I16    dy=173             → (1080,1807)
-188 | HLINE_I16    dx=-173            → (907,1807)
+174 | MOVE_I16     dx=395   dy=0      → (907,1634)
+179 | VLINE_I16    dy=173             → (907,1807)
+182 | HLINE_I16    dx=173             → (1080,1807)
+185 | VLINE_I16    dy=-173            → (1080,1634)
+188 | HLINE_I16    dx=-173            → (907,1634)
 191 | CLOSE       
 192 | END         
 ```
@@ -3912,16 +3912,16 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 106 | VLINE_I16    dy=932             → (166,1480)
 109 | CLOSE       
 110 | MOVE_I16     dx=302   dy=154    → (468,1634)
-115 | LINE_I8      dx=0    dy=0      → (468,1634)
-118 | HLINE_I16    dx=173             → (641,1634)
-121 | VLINE_I16    dy=173             → (641,1807)
-124 | HLINE_I16    dx=-173            → (468,1807)
+115 | VLINE_I16    dy=173             → (468,1807)
+118 | HLINE_I16    dx=173             → (641,1807)
+121 | VLINE_I16    dy=-173            → (641,1634)
+124 | HLINE_I16    dx=-173            → (468,1634)
 127 | CLOSE       
-128 | MOVE_I16     dx=395   dy=-173   → (863,1634)
-133 | LINE_I8      dx=0    dy=0      → (863,1634)
-136 | HLINE_I16    dx=173             → (1036,1634)
-139 | VLINE_I16    dy=173             → (1036,1807)
-142 | HLINE_I16    dx=-173            → (863,1807)
+128 | MOVE_I16     dx=395   dy=0      → (863,1634)
+133 | VLINE_I16    dy=173             → (863,1807)
+136 | HLINE_I16    dx=173             → (1036,1807)
+139 | VLINE_I16    dy=-173            → (1036,1634)
+142 | HLINE_I16    dx=-173            → (863,1634)
 145 | CLOSE       
 146 | END         
 ```
@@ -3932,9 +3932,9 @@ TTF binary → ttf_parse → ttf_cmap → ttf_decode → PathBuffer
 
 | Metric | Value |
 |--------|------|
-| Total compared pixels | 146681 |
-| Differing pixels (>20 gray diff) | 58395 |
-| Difference ratio | 39.81% |
+| Total compared pixels | 85041 |
+| Differing pixels (>20 gray diff) | 41221 |
+| Difference ratio | 48.47% |
 
 > Note: pixel difference includes subpixel positioning differences between our renderer and stb_truetype. The two renderers use different scanline rasterization algorithms and may differ by ±1 pixel in edge placement. A difference ratio under 5% is considered acceptable for a v1 renderer.
 

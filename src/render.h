@@ -166,8 +166,14 @@ struct CompiledFont {
         // In screen space, the glyph height = y_max - y_min (font units)
         // Screen row 0 = top of glyph = font y_max
         // Screen row H = bottom of glyph = font y_min
+        //
+        // Cell-relative Y position: the glyph's top (yMax) should be at
+        //   cell_y = ascender_px - yMax_px_from_baseline
+        // In font units: the ascender is above the baseline, yMax is also above.
+        //   cell_y_from_top = ascender - yMax (in font units, then scaled)
+        fixed_t ascender_px = scale_font_units(font.ascender, scale);
         out_x = fx_min >> FRAC_BITS;
-        out_y = 0;  // we render from row 0 (top of glyph)
+        out_y = (ascender_px - fy_max_font) >> FRAC_BITS;  // cell-relative Y
         out_w = ((fx_max - fx_min) >> FRAC_BITS) + 2;
         out_h = ((fy_max_font - fy_min_font) >> FRAC_BITS) + 2;
 

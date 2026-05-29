@@ -520,20 +520,20 @@ int main(int argc, char **argv) {
         // Write side-by-side comparison — aligned by glyph origin
         if (out_w > 0 && out_h > 0 && stb_bitmap && stb_w > 0 && stb_h > 0) {
             // Both renderers produce bitmaps offset from the glyph cell origin.
-            // Our renderer: mask starts at (0,0) = top of glyph, width = out_w.
-            // stb_truetype: bitmap starts at (stb_xoff, stb_yoff) in the cell.
-            // To align them, we need to compute the cell-relative positions.
-            //
-            // For the comparison image, we place both on a common canvas:
-            //   Our bitmap is at (out_x, out_y) in the cell
-            //   stb bitmap is at (stb_xoff, stb_yoff) in the cell
-            //   We offset so the cell origins align.
+            // Our renderer: mask starts at (out_x, out_y) in the cell.
+            //   out_y = ascender_px - yMax_px (distance from cell top to glyph top)
+            // stb_truetype: bitmap at (stb_xoff, stb_yoff) from BASELINE.
+            //   stb_yoff is NEGATIVE when the bitmap extends above the baseline.
+            //   To convert to cell-relative: cell_y = stb_yoff + ascent_px
+            //   where ascent_px = stb_ascender * stb_scale
+            int stb_ascent_i, stb_descent_i, stb_linegap_i;
+            stbtt_GetFontVMetrics(&stbfi, &stb_ascent_i, &stb_descent_i, &stb_linegap_i);
+            int stb_ascent_px = (int)(stb_ascent_i * stb_scale + 0.5f);
 
-            // Compute the combined canvas with both bitmaps aligned by cell origin
-            int our_ox = out_x;   // our x-offset in cell
-            int our_oy = out_y;   // our y-offset in cell
-            int stb_ox = stb_xoff;  // stb x-offset in cell
-            int stb_oy = stb_yoff;  // stb y-offset in cell
+            int our_ox = out_x;   // our x-offset in cell (from cell left)
+            int our_oy = out_y;   // our y-offset in cell (from cell top)
+            int stb_ox = stb_xoff;  // stb x-offset in cell (from cell left)
+            int stb_oy = stb_yoff + stb_ascent_px;  // convert baseline→cell-top relative
 
             int canvas_x0 = std::min(our_ox, stb_ox);
             int canvas_y0 = std::min(our_oy, stb_oy);

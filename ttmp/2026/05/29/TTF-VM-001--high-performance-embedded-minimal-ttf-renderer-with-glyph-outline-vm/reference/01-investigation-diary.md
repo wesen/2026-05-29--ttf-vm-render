@@ -431,3 +431,97 @@ Getting the two renderers' outputs aligned on a common canvas. Our renderer outp
 - Our renderer: `CoverageMask` holds per-pixel coverage (0-255), stride may differ from width
 - Alignment: compute canvas from union of `(x_offset, y_offset, x_offset+width, y_offset+height)` for both renderers
 - Upscale: `upscale_nn()` replicates each pixel to NxN block (nearest-neighbor, no interpolation)
+
+## Step 7: Fixed gray horizontal lines in counters — two bugs
+
+Fixed two bugs causing gray horizontal lines at counter boundaries (enclosed/semi-enclosed whitespace in glyphs like G, 8, O, M):
+
+1. **Alignment bug**: Our renderer's `out_y` was always 0 (glyph at top of mask), while stb_truetype uses baseline-relative `yoff`. Fixed by computing cell-relative `out_y = ascender_px - yMax_px` and converting stb's `yoff` to cell-relative via `yoff + ascent_px`. This reduced the vertical offset from ~40px to ~1px.
+
+2. **Winding sign bug**: `sort_edges_by_y()` swaps edge endpoints (x0↔x1, y0↔y1) to ensure y0≤y1, but didn't negate winding. Swapping endpoints reverses the horizontal direction of the edge, which changes whether the edge crosses the scanline left-to-right or right-to-left. Without negating, edges that were going downward before normalization had the wrong winding sign, causing the rasterizer to fill holes.
+
+3. **Disabled `opt_normalize_winding`**: This optimization reversed contours with the same sign as the first contour, but this incorrectly reversed separate outer contours (e.g., the lower circle of '8').
+
+4. **Added near-coincident crossing merge**: When two crossings are within 0.125px of each other, merge them to avoid thin fill slivers from Bézier flattening artifacts.
+
+5. **Added near-horizontal edge filter**: Skip edges with dy < 1 sub-row height to avoid single-sub-row spurious crossings.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Odd grey horizontal lines enclosing inner whitespace / semiclosed whitespace (see G or 8 or even M)."
+
+**Assistant interpretation:** Identify and fix the gray horizontal line artifacts at counter boundaries in the rendered glyphs.
+
+**Inferred user intent:** Get clean rendering without artifacts in enclosed/semi-enclosed whitespace areas.
+
+**Commit (code):** (pending)
+
+### What I did
+
+1. Wrote trace tools (09-trace-rasterize, 10-trace-winding, 11-test-merge) to diagnose the gray lines
+2. Discovered the alignment offset between our renderer and stb_truetype (~40 rows)
+3. Added `ascender`/`descender` parsing from the hhea table to `ttf_parse.h`
+4. Fixed `render.h` to compute cell-relative `out_y` from ascender
+5. Fixed `batch_render.cpp` to convert stb's baseline-relative yoff to cell-relative
+6. Traced the rasterizer crossing-by-crossing and found extra crossings from nearly-coincident edges
+7. Realized the fundamental bug: `sort_edges_by_y()` doesn't negate winding when swapping endpoints
+8. Added winding negation on endpoint swap in `sort_edges_by_y()`
+9. Disabled `opt_normalize_winding` which incorrectly reversed separate outer contours
+10. Added near-coincident crossing merge (0.125px threshold) and near-horizontal edge filter
+
+### Why
+
+The gray lines were the most visible rendering quality issue. They made glyphs with counters (O, 8, G, B, e, a) look bad while simple glyphs (I, H, V) rendered correctly.
+
+### What worked
+
+- The winding tracer (10-trace-winding) was decisive — it showed exactly which sub-rows had extra crossings and how the winding accumulated incorrectly
+- Negating winding on endpoint swap completely eliminated the gray fill in counters
+- Disabling opt_normalize_winding was necessary — the normalization was designed for even-odd fill, not non-zero winding
+
+### What didn't work
+
+- The near-coincident crossing merge alone didn't fix the problem — the real issue was the winding sign
+- The near-horizontal edge filter alone didn't fix the problem — the edges weren't that horizontal
+- Disabling opt_normalize_winding alone didn't fix the problem — the winding sign bug was the root cause
+
+### What I learned
+
+- In non-zero winding fill, the winding sign MUST match the edge's horizontal crossing direction
+- Swapping edge endpoints reverses the horizontal direction, requiring winding negation
+- The TTF spec's contour directions are already correct for non-zero winding fill — no normalization needed
+- For multi-contour glyphs (8, B, etc.), the "normalize winding" approach of reversing contours with the same sign as the first is fundamentally wrong
+
+### What was tricky to build
+
+The chain of negations: Y-flip negates winding → normalization swaps endpoints → should re-negate. Understanding that TWO negations occur was the key insight. The Y-flip negation is semantically correct (Y-direction reversal changes the winding direction). The normalization negation is also correct (X-direction reversal from swapping endpoints). But they interact: the Y-flip makes edges go downward, then normalization swaps them back upward (and X-reverses), so both negations are needed but they partially cancel for different edges depending on whether the edge was going up or down in font space.
+
+### What warrants a second pair of eyes
+
+- The winding negation on swap: verify with a simple test case (a CW square vs CCW square)
+- The disabled opt_normalize_winding: is there any glyph that now renders incorrectly because it relies on normalization?
+- The coverage values: O still shows some gray at stroke edges (not counters). Is this the near-coincident crossing issue that the merge should catch?
+
+### What should be done in the future
+
+- Test all 666 glyphs for rendering regressions after disabling normalization
+- Verify compound glyphs still work (they use different code paths)
+- Remove opt_normalize_winding code entirely once confirmed unnecessary
+- Consider re-enabling normalization with proper multi-contour detection (only reverse contours that are geometrically inside another contour)
+
+### Code review instructions
+
+- `src/rasterize.h`: `sort_edges_by_y()` now negates winding on swap (key fix)
+- `src/rasterize.h`: near-coincident crossing merge after sorting
+- `src/rasterize.h`: near-horizontal edge filter in crossing collection
+- `src/vm_compile.h`: `opt_normalize_winding(path)` is now commented out
+- `src/render.h`: `out_y` computation uses ascender for cell-relative position
+- `src/ttf_parse.h`: added `ascender` and `descender` fields from hhea table
+
+### Technical details
+
+- `sort_edges_by_y()` swap: when y0 > y1, swap x0↔x1, y0↔y1, negate winding
+- Crossing merge threshold: `FIXED_ONE >> 3` = 8 in 26.6 = 0.125px
+- Near-horizontal edge threshold: `FIXED_ONE / aa_level` = 8 in 26.6 = 0.125px (one sub-row for 8× AA)
+- `out_y = (ascender_px - fy_max_font) >> FRAC_BITS` where ascender_px = scale_font_units(font.ascender, scale)
+- stb yoff conversion: `stb_oy = stb_yoff + stb_ascent_px`

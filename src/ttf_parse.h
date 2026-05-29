@@ -44,6 +44,8 @@ struct TTFont {
     uint16_t units_per_em    = 0;
     int      loca_long_format = 0;  // 0=short (uint16 offsets/2), 1=long (uint32 offsets)
     uint16_t num_hmetrics    = 0;
+    int16_t  ascender         = 0;  // hhea ascender (font units, positive)
+    int16_t  descender        = 0;  // hhea descender (font units, negative)
 
     // Parse the font from raw bytes. Returns 0 on success.
     int parse(const uint8_t *font_data, size_t font_len);
@@ -98,6 +100,8 @@ inline int TTFont::parse(const uint8_t *font_data, size_t font_len) {
 
     if (hhea) {
         num_hmetrics = read_u16(hhea + 34);
+        ascender     = read_i16(hhea + 4);   // hhea.ascender
+        descender    = read_i16(hhea + 6);   // hhea.descender
     }
 
     return 0;

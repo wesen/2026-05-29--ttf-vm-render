@@ -446,7 +446,14 @@ int compile_glyph_full(const TTFont &font, uint16_t glyph_id,
 
     // Run optimization passes
     opt_remove_zero_length(path);
-    opt_normalize_winding(path);
+    // NOTE: opt_normalize_winding is DISABLED.
+    // The TTF spec already defines correct contour directions for
+    // non-zero winding fill: outer contours wind one way, inner contours
+    // wind the opposite way. The normalization was reversing separate
+    // outer contours (e.g., the lower circle of '8') because they had
+    // the same sign as the first contour, which is wrong for glyphs
+    // with multiple disconnected outer contours.
+    // opt_normalize_winding(path);
     opt_detect_hv_lines(path);
 
     // Compile to bytecode

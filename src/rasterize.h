@@ -14,13 +14,17 @@ namespace ttfvm {
 // y-direction of the edge. This is intentional — the winding encodes
 // the contour direction, not the edge direction.
 inline void sort_edges_by_y(Edge *edges, size_t n) {
-    // Normalize: ensure y0 <= y1, but keep winding as-is
+    // Normalize: ensure y0 <= y1.
+    // When we swap endpoints (x0↔x1, y0↔y1), the horizontal direction
+    // of the edge reverses, which changes whether the edge crosses the
+    // scanline left-to-right or right-to-left. Therefore we MUST negate
+    // the winding to maintain the correct crossing direction.
     for (size_t i = 0; i < n; i++) {
         if (edges[i].y0 > edges[i].y1) {
             fixed_t tmp;
             tmp = edges[i].x0; edges[i].x0 = edges[i].x1; edges[i].x1 = tmp;
             tmp = edges[i].y0; edges[i].y0 = edges[i].y1; edges[i].y1 = tmp;
-            // Do NOT negate winding here
+            edges[i].winding = -edges[i].winding;  // NEGATE on swap
         }
     }
     // Insertion sort by y0
@@ -58,6 +62,10 @@ inline void sort_crossings_by_x(Crossing *crossings, size_t n) {
 //
 // Anti-aliasing: subdivide each pixel row into aa_level sub-rows
 // and average the coverage. aa_level=1 means aliased, 4 or 8 for AA.
+//
+// Near-horizontal edges (dy < one sub-row) are dropped to avoid
+// spurious single-sub-row crossings that create gray artifacts
+// at counter boundaries.
 //
 // The mask must be pre-allocated with dimensions width × height,
 // stride >= width.
@@ -99,6 +107,10 @@ int rasterize(EdgeBuffer<MAX_EDGES> &edges,
             fixed_t y_sub_next = (py << FRAC_BITS) + ((sub + 1) * FIXED_ONE) / aa_level;
 
             // Collect active edges at this sub-row
+            // Minimum Y extent for an edge to contribute: one sub-row height.
+            // Edges with smaller dy are nearly-horizontal artifacts from Bézier
+            // flattening that cause spurious single-sub-row fill (gray lines).
+            fixed_t min_dy = FIXED_ONE / aa_level;  // one sub-row in 26.6
             size_t n_cross = 0;
 
             for (size_t ei = 0; ei < edges.count; ei++) {
@@ -107,6 +119,10 @@ int rasterize(EdgeBuffer<MAX_EDGES> &edges,
                 // Edge must intersect this sub-row
                 if (e.y0 > y_sub_next) break;  // sorted by y0, no more relevant
                 if (e.y1 <= y_sub) continue;    // edge ends above sub-row
+
+                // Skip near-horizontal edges (dy < 1 sub-row)
+                // These create single-sub-row spurious crossings
+                if ((e.y1 - e.y0) < min_dy) continue;
 
                 // Compute x-intersection at y_sub
                 // x = x0 + (y_sub - y0) * (x1 - x0) / (y1 - y0)
@@ -130,6 +146,24 @@ int rasterize(EdgeBuffer<MAX_EDGES> &edges,
 
             // Sort crossings by x
             sort_crossings_by_x(crossings, n_cross);
+
+            // Merge near-coincident crossings (within 1/8 pixel in 26.6).
+            // When two edges cross at nearly the same x, the thin sliver between
+            // them creates a single-sub-row fill artifact (gray line at counter
+            // boundaries). Merging them eliminates the spurious fill.
+            const fixed_t merge_threshold = FIXED_ONE >> 3;  // 0.125 px in 26.6
+            size_t merged = 0;
+            for (size_t ci = 1; ci < n_cross; ci++) {
+                if (crossings[ci].x - crossings[merged].x < merge_threshold) {
+                    // Near-coincident: merge winding values, keep the leftmost x
+                    crossings[merged].winding += crossings[ci].winding;
+                    // Don't advance merged — next crossing also compares to it
+                } else {
+                    merged++;
+                    if (merged != ci) crossings[merged] = crossings[ci];
+                }
+            }
+            n_cross = merged + 1;
 
             // Walk crossings, accumulate winding, fill coverage
             // Using NON-ZERO winding fill rule.
