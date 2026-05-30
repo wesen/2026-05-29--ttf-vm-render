@@ -95,8 +95,14 @@ struct CompiledFont {
 
         const GlyphEntry &ge = glyphs[glyph_id];
 
+        // Scale: pixel_size is the visible height (ascender to descender).
+        // This matches stbtt_ScaleForPixelHeight and FreeType conventions.
+        // Using units_per_em would make glyphs ~15% too large for Go-Regular
+        // (ascender-descender = 2367 vs unitsPerEm = 2048).
+        int32_t font_height = font.ascender - font.descender;
+        if (font_height <= 0) font_height = font.units_per_em;
         fixed_t scale = (fixed_t)(((int64_t)pixel_size * FIXED_ONE * FIXED_ONE)
-                                   / font.units_per_em);
+                                   / font_height);
 
         // Bounding box in 26.6 fixed-point (font-space, Y-up)
         fixed_t fx_min = scale_font_units(ge.x_min, scale);
