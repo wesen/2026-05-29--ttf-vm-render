@@ -525,3 +525,90 @@ The chain of negations: Y-flip negates winding → normalization swaps endpoints
 - Near-horizontal edge threshold: `FIXED_ONE / aa_level` = 8 in 26.6 = 0.125px (one sub-row for 8× AA)
 - `out_y = (ascender_px - fy_max_font) >> FRAC_BITS` where ascender_px = scale_font_units(font.ascender, scale)
 - stb yoff conversion: `stb_oy = stb_yoff + stb_ascent_px`
+
+## Step 8: SQLite validation harness + critical winding bug fix
+
+Created a SQLite-backed validation pipeline comparing our C++ decoder against fonttools ground truth, and discovered/fixed a critical winding bug that was causing holes in glyphs (O, B, 8) to be incorrectly filled.
+
+### Prompt Context
+
+**User prompt (verbatim):** "go ahead, use sqlite"
+
+**Assistant interpretation:** Build a SQLite validation harness to compare our TTF decoder output against fonttools ground truth, and continue improving rasterizer quality.
+
+**Inferred user intent:** Systematically validate decoder correctness and fix the remaining rendering quality issues (48.5% pixel diff vs stb_truetype).
+
+**Commit (code):** 133f6c2 — "Fix winding: rasterize in font-space, flip output; fix empty glyph advance"
+
+### What I did
+
+1. **Created SQLite validation scripts**:
+   - `12-validate-glyphs-sqlite.py`: Creates DB schema, populates `glyph_ground_truth` from fonttools
+   - `13-glyph-dump.cpp`: C++ tool outputting JSONL per glyph (coordinates, bbox, advance, bytecode)
+   - `14-compare-glyphs-sqlite.py`: Compares decoder output vs ground truth, produces validation report
+   - `15-trace-winding.cpp`: Traces edge winding through Y-flip/sort for debugging
+
+2. **Fixed empty glyph advance bug**: `decode_glyph()` returned early for empty glyphs (space, nbsp) without setting advance/LSB from hmtx. Added `glyph_metrics()` call before early return.
+
+3. **Discovered and fixed critical winding bug (Bug #3)**: The Y-flip + sort double-negation was corrupting winding values, making ALL edges have the same sign. This broke non-zero winding fill for holes.
+
+### Why
+
+The visual comparison showed holes being filled with gray/black in glyphs like O, B, 8. The SQLite validation confirmed bounding boxes were perfect but the rasterizer was producing wrong coverage in counter regions.
+
+### What worked
+
+- SQLite validation: 0 bbox mismatches, 0 advance mismatches (after fix), confirming decoder is correct
+- The winding trace tool (15-trace-winding) was crucial — it showed ALL 58 edges of glyph '0' had w=1, revealing the double-negation bug
+- Rasterizing in font-space (Y-up) preserves correct winding from `emit()`; flipping output bitmap is the simplest fix
+
+### What didn't work
+
+- **Y-flip negate + sort negate**: After Y-flip negation, `sort_edges_by_y()` negates again on swap. For some edges both negations apply, for others only one. The result: all windings end up with the same sign regardless of contour direction.
+- **Horizontal crossing direction recomputation**: Tried recomputing winding as `(x0 < x1) ? 1 : -1` after sort. This also fails because edges from the same side of both outer and inner contours can cross in the same horizontal direction.
+- **Remove Y-flip negate only**: Without negate, all windings end up with the opposite but same sign. Still broken.
+
+### What I learned
+
+- **The fundamental insight**: In font space (Y-up), `emit()` assigns winding `(y1>y0)?1:-1` which correctly distinguishes CW outer from CCW inner contours because edges on the same SIDE of different contours go in OPPOSITE Y-directions. After Y-flip, edges on the same side of BOTH contours go in the SAME Y-direction, destroying the distinction.
+- **The correct fix**: Don't modify edges at all. Rasterize in the coordinate system where the windings are correct (font space), then flip the output bitmap.
+- SQLite's `executemany()` with positional parameters has a bug (reports "17 values for 16 columns" with 16 values). Workaround: use named parameters.
+- Python's `sqlite3` module can have issues with inline SQL comments containing commas — they get parsed as column separators in `CREATE TABLE`.
+
+### What was tricky to build
+
+The winding bug was particularly insidious because:
+1. The Y-flip negate is *locally* correct (Y-direction reversal should negate winding)
+2. The sort negate-on-swap is *locally* correct (X-direction reversal from swapping should negate winding)
+3. But together they produce globally wrong results because different edges undergo different combinations of these negations
+4. The key realization: the winding assignment in `emit()` is only correct in the coordinate system where it was assigned. Changing coordinate systems (Y-flip) doesn't just change the edge direction — it changes which contour each edge "belongs to" from the fill algorithm's perspective.
+
+### What warrants a second pair of eyes
+
+- The vertical bitmap flip: is it correct for all glyph heights including odd heights?
+- The pen_offset_y calculation: `-fy_min_font + FIXED_HALF` — verify this correctly positions the glyph in the mask
+- Compound glyphs: do they still render correctly with the font-space rasterization approach?
+
+### What should be done in the future
+
+- Improve rasterizer quality further (44.64% vs 48.24% — progress but still significant diff)
+- Investigate stroke thickness differences vs stb_truetype
+- Add AA quality improvements (smoother coverage ramps)
+- Test compound glyphs with the new approach
+- Consider higher-precision coverage accumulation
+
+### Code review instructions
+
+- `src/render.h`: `execute_and_rasterize()` — the new font-space rasterization + vertical flip approach
+- `src/rasterize.h`: `sort_edges_by_y()` — restored to simple swap+negate (no recomputation)
+- `src/ttf_decode.h`: `decode_glyph()` — added `glyph_metrics()` call for empty glyphs
+- Validation: run `python3 14-compare-glyphs-sqlite.py glyph_dump.jsonl glyph_validation.db`
+- Visual: `./batch_render /usr/share/fonts/fonts-go/Go-Regular.ttf 79 66 50 56 8 4F`
+
+### Technical details
+
+- Validation DB: `ttmp/.../scripts/glyph_validation.db` (880KB)
+- Ground truth: 666 glyphs from fonttools, 0 bbox mismatches, 0 advance mismatches
+- Pixel diff: 44.64% (was 48.24%), improvement from correct hole rendering
+- Empty glyph fix: advance=569 now correctly returned for space/nbsp (was 0)
+- Font-space rasterization: pen.y = -fy_min_font + FIXED_HALF, then flip output rows
