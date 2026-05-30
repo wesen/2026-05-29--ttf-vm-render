@@ -355,7 +355,11 @@ template<size_t MAX_CMDS = 2048>
 int decode_glyph(const TTFont &font, uint16_t glyph_id, PathBuffer<MAX_CMDS> &path) {
     uint32_t offset, length;
     if (!font.glyph_offset(glyph_id, offset, length)) {
-        // Empty glyph (space, etc.)
+        // Empty glyph (space, etc.) — still has metrics from hmtx
+        int16_t adv, lsb;
+        font.glyph_metrics(glyph_id, adv, lsb);
+        path.advance = adv;
+        path.lsb = lsb;
         return 0;
     }
 

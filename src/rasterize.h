@@ -15,16 +15,11 @@ namespace ttfvm {
 // the contour direction, not the edge direction.
 inline void sort_edges_by_y(Edge *edges, size_t n) {
     // Normalize: ensure y0 <= y1.
-    // When we swap endpoints (x0↔x1, y0↔y1), the horizontal direction
-    // of the edge reverses, which changes whether the edge crosses the
-    // scanline left-to-right or right-to-left. Therefore we MUST negate
-    // the winding to maintain the correct crossing direction.
     for (size_t i = 0; i < n; i++) {
         if (edges[i].y0 > edges[i].y1) {
             fixed_t tmp;
             tmp = edges[i].x0; edges[i].x0 = edges[i].x1; edges[i].x1 = tmp;
             tmp = edges[i].y0; edges[i].y0 = edges[i].y1; edges[i].y1 = tmp;
-            edges[i].winding = -edges[i].winding;  // NEGATE on swap
         }
     }
     // Insertion sort by y0
@@ -36,6 +31,16 @@ inline void sort_edges_by_y(Edge *edges, size_t n) {
             j--;
         }
         edges[j] = key;
+    }
+    // After normalization, all edges go from top (y0) to bottom (y1).
+    // Negate winding on swap to preserve the original crossing direction.
+    for (size_t i = 0; i < n; i++) {
+        if (edges[i].y0 > edges[i].y1) {
+            fixed_t tmp;
+            tmp = edges[i].x0; edges[i].x0 = edges[i].x1; edges[i].x1 = tmp;
+            tmp = edges[i].y0; edges[i].y0 = edges[i].y1; edges[i].y1 = tmp;
+            edges[i].winding = -edges[i].winding;  // negate on swap
+        }
     }
 }
 
