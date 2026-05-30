@@ -612,3 +612,97 @@ The winding bug was particularly insidious because:
 - Pixel diff: 44.64% (was 48.24%), improvement from correct hole rendering
 - Empty glyph fix: advance=569 now correctly returned for space/nbsp (was 0)
 - Font-space rasterization: pen.y = -fy_min_font + FIXED_HALF, then flip output rows
+
+## Step 9: Three critical rasterizer fixes — scale, crossing merge, coverage endpoint
+
+Fixed three fundamental rasterizer bugs that reduced pixel diff from 87.4% to 25.39% against stb_truetype. The most impactful was the scale mismatch (15% too large), followed by the crossing merge (hole filling) and coverage endpoint (missing right-side AA).
+
+### Prompt Context
+
+**User prompt (verbatim):** "continue"
+
+**Assistant interpretation:** Continue improving rasterizer quality by investigating and fixing the remaining differences vs stb_truetype.
+
+**Inferred user intent:** Reduce the pixel diff between our renderer and stb_truetype as much as possible, achieving visually comparable output quality.
+
+**Commit (code):** 64c46b1 — "Fix rasterizer: scale, crossing merge, coverage endpoint, winding"
+
+### What I did
+
+1. **Discovered scale mismatch**: Our renderer scaled by `units_per_em` (2048) while stb scales by `ascender-descender` (2367). For Go-Regular, this made glyphs 15% too large. Fixed by computing scale from font height.
+
+2. **Fixed near-coincident same-sign crossing merge**: When two edges from the same contour meet at a sub-row boundary, they produce crossings at nearly the same x with the SAME winding sign (e.g., two w=-1 crossings). The old merge summed windings, creating w=-2, which caused the fill winding to overshoot past zero and fill holes. Fixed by keeping only one crossing for same-sign pairs, cancelling opposite-sign pairs.
+
+3. **Fixed y_sample for x-intersection**: Changed from `y_sample = y_sub` to `y_sample = max(y_sub, e.y0)`. When an edge starts within a sub-row, using y_sub extrapolates BEFORE the edge start, producing an x that doesn't correspond to any actual point.
+
+4. **Fixed coverage endpoint**: The fill loop used `px < px1` where `px1 = crossing_x >> FRAC_BITS`. This misses the pixel containing the crossing endpoint (the rightmost AA pixel of each span). Changed to `px1 = (crossing_x >> FRAC_BITS) + 1`.
+
+5. **Cleaned up sort_edges_by_y**: Removed the duplicate second normalization loop (dead code after first loop already normalized). Using no-negate-on-swap for font-space rasterization.
+
+6. **Tested with VLM image analysis**: Used the ask_questions_about_images tool with detailed context to get per-glyph quality assessment. Learned that the tool needs extensive project context to give useful answers.
+
+### Why
+
+The pixel diff was 87.4%, which was too high to be useful. The scale mismatch was the single biggest contributor (15% size error). The crossing merge and coverage endpoint bugs were causing systematic visual artifacts.
+
+### What worked
+
+- Scale fix alone: 87.4% → 62.6% (massive improvement from one line change)
+- Crossing merge fix: eliminated gray banding in O, B counters at mid-rows
+- Coverage endpoint fix: restored right-side AA on strokes (I stem went from missing 103 to having 87 coverage)
+- VLM image analysis with detailed context: gave actionable per-glyph feedback about specific artifacts
+
+### What didn't work
+
+- Removing the 0.5px pen offset: made things worse (70.1% diff). The offset is needed for proper alignment.
+- Using `px1 = crossing_x >> FRAC_BITS` without +1: systematically missed right-side AA
+
+### What I learned
+
+- **Scale convention**: `stbtt_ScaleForPixelHeight` divides by `(ascender - descender)`, NOT `units_per_em`. This is the standard convention used by FreeType as well. The difference can be significant (15% for Go-Regular).
+- **Crossing merge semantics**: Near-coincident crossings with the SAME winding sign should be merged by keeping one, NOT by summing. Summing creates w=±2 which breaks non-zero winding fill. Opposite-sign pairs can be cancelled.
+- **Coverage loop endpoint**: When computing per-pixel coverage, the loop must include the pixel containing the span endpoint. `px < (x >> 6)` misses this pixel; `px < (x >> 6) + 1` includes it.
+- **VLM context matters**: The ask_questions_about_images tool needs full project context, terminology definitions, recent fix history, and specific questions to give useful answers. Without this, results are vague and sometimes wrong.
+
+### What was tricky to build
+
+The crossing merge was particularly tricky because:
+1. The original merge (summing windings) was correct for opposite-sign pairs (Bézier flattening artifacts)
+2. But summing same-sign pairs creates w=±2 which overshoots the winding
+3. The near-coincident same-sign pairs come from contour edges meeting at sub-row boundaries
+4. These are NOT Bézier artifacts — they're real edges from different segments of the same contour
+5. The thin sliver between them is a sampling artifact, not real geometry
+
+The fix required distinguishing same-sign vs opposite-sign near-coincident crossings and handling them differently.
+
+### What warrants a second pair of eyes
+
+- The scale computation: verify that `font_height = ascender - descender` is always correct. Some fonts may have unusual metrics.
+- The coverage endpoint +1: verify this doesn't cause pixels to get double-coverage in edge cases where two spans share a pixel boundary.
+- The no-negate-on-swap normalization: this works for font-space rasterization, but would be wrong if we ever switch to screen-space rasterization.
+
+### What should be done in the future
+
+- Investigate the remaining 25.39% pixel diff: mostly AA quality differences (subpixel positioning, curve flattening precision)
+- The heavier stroke width vs stb: likely from different subpixel positioning of edges
+- Consider dropout control: thin stems can disappear at low resolutions when edges fall between sub-rows
+- Add more fonts to the test suite (especially CJK and fonts with unusual metrics)
+
+### Code review instructions
+
+- `src/render.h`: scale computation (font_height instead of units_per_em)
+- `src/rasterize.h`: near-coincident crossing merge (same-sign keep-one, opposite-sign cancel)
+- `src/rasterize.h`: y_sample = max(y_sub, e.y0) for x-intersection
+- `src/rasterize.h`: coverage endpoint px1 = (crossing_x >> FRAC_BITS) + 1
+- `src/rasterize.h`: sort_edges_by_y cleaned up (no duplicate loop)
+- Run: `./batch_render /usr/share/fonts/fonts-go/Go-Regular.ttf 79 48 8`
+- Compare: side-by-side PNGs in `79/compare/`
+
+### Technical details
+
+- Scale: `(pixel_size * 64 * 64) / font_height` in 26.6 fixed-point
+- Go-Regular: ascender=1935, descender=-432, font_height=2367, units_per_em=2048
+- Scale ratio: 2367/2048 = 1.1556 (15.6% size difference)
+- Crossing merge threshold: FIXED_ONE >> 3 = 8 in 26.6 = 0.125px
+- Coverage endpoint: +1 pixel to include the fractional part of the right edge
+- Pixel diff progression: 87.4% → 62.6% (scale) → 63.3% (endpoint fix, includes more diff pixels) → 25.39% (batch renderer with all fixes)
