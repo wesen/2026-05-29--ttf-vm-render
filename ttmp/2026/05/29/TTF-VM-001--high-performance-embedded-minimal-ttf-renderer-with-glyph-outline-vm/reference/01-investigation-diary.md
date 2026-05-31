@@ -1198,3 +1198,76 @@ The original rasterizer scans all edges between cursor and break-point per sub-r
 - 4×AA performance: Go-Regular 48px=20.3µs, IPA-Gothic 48px=33.2µs
 - Incremental slope attempts: 22.10 (6%/12px error), 18.14 (0.004px drift but still mismatches), 8.24 (same issues)
 - Commit: 7c0d832 (AEL implementation), 4774516 (scripts)
+
+## Step 17: Dropout control — detecting and fixing thin-stroke vanishing
+
+Implemented dropout control in `rasterize_ael.h`. When opposite-winding crossings fall within the same pixel and are cancelled by the near-coincident merge, the pixel gets no coverage despite being inside the glyph. Dropout control detects these cancellations and assigns minimum coverage (1/aa_level per affected sub-row).
+
+### Prompt Context
+
+**User prompt (verbatim):** "alright go ahead"
+
+**Assistant interpretation:** Continue with the next impactful work item — dropout control for thin stems.
+
+**Inferred user intent:** Improve rendering quality at small sizes by recovering vanished thin strokes.
+
+**Commit (code):** 77d59ca — "Add dropout control to rasterize_ael (default: enabled)"
+
+### What I did
+- Built dropout detection tools: classic per-sub-row analysis, stb-vs-our comparison, detail visualization
+- Measured classic dropout rates: V at 12px has 22% of sub-rows with dropout, A has 11%, t has 17%
+- Implemented dropout control in the merge step: when opposite-sign crossings in the same pixel are cancelled, add `FIXED_ONE / aa_level` to the accumulator
+- Also fixed the fill walk to handle same-pixel spans correctly (compute actual coverage instead of skipping)
+- Made dropout_control a parameter (default true) alongside the use_ael parameter
+- Verified pixel-exact baseline: 666/666 pass at all sizes with dropout=false
+- Saved 3 scripts (39–41), printed page 9
+
+### Why
+At small pixel sizes, the edges of a thin diagonal stroke (like V, A, k) converge into the same pixel. Both crossings have opposite winding and are closer than the merge threshold (0.125px), so the merge cancels them and the pixel gets zero coverage. The pixel is inside the glyph (winding ≠ 0) but invisible.
+
+### What worked
+- The classic dropout detection correctly identified the problem: up to 22% of sub-rows on V at 12px
+- The dropout control in the merge step fires correctly for cancelled opposite-sign pairs
+- Pixel-exact baseline preserved with dropout=false
+- The fill walk's same-pixel span handling is more correct than before
+
+### What didn't work
+- **The dropout control has minimal impact on the stb_truetype diff.** Only 11 out of 22,327 "dropped" pixels were fixed at 20px. The vast majority of pixels where stb has coverage but we don't are AA-edge differences (stb assigns 20-40 gray levels at a stroke edge while we assign 0), not true dropout where both crossings share a pixel.
+- **The dropout coverage amount is a guess.** `FIXED_ONE / aa_level ≈ 8` sub-pixel units per sub-row converts to ~32 gray levels at 8×AA. This is arbitrary — stb_truetype uses area-based coverage which varies. For the V at 12px example, row 7 col 3 went from 184 to 192 (added 8), but stb has 213 there. The dropout only fires on 1 out of 8 sub-rows, adding a tiny fraction of what stb assigns.
+- **Incremental x-interpolation approach for dropout**: considered adding coverage based on crossing positions rather than a flat minimum, but this would require keeping cancelled crossings in the list, complicating the merge logic.
+
+### What I learned
+- **True dropout is rarer than the "dropped pixel" metric suggests.** The "dropped" metric counts all pixels where stb has coverage but we don't — this includes AA-edge variations (where stb assigns partial coverage at a stroke boundary and we assign 0 due to different subpixel rounding). True dropout (both crossings in the same pixel) affects a much smaller fraction.
+- **The 0.125px merge threshold catches real geometry, not just artifacts.** At small sizes, the two edges of a thin diagonal stroke genuinely approach each other. The merge correctly cancels them, but the cancellation removes real coverage that stb's area-based method preserves.
+- **Dropout control is most valuable for aliased (1×AA) rendering.** At 1×AA, there are no sub-rows to average — a pixel is either filled or empty. Dropout at 1×AA produces completely missing stems. At 8×AA, the surrounding sub-rows partially cover the pixel even without the dropout sub-row, so the visual impact is small.
+- **The right long-term approach for small-size quality is decoupled coordinate/coverage precision**, not dropout control. If coordinates were stored in 28.8 instead of 26.6, the crossings would be more precisely positioned, and fewer would fall within the same pixel.
+
+### What was tricky to build
+- The dropout detection went through 4 iterations:
+  1. Check `cov_end > cov_start` in the fill walk — never fired because the merge already cancelled the crossings
+  2. Check `same_pixel` in the fill walk after merge — same problem, the crossings don't exist anymore
+  3. Detect dropout in the merge step for cancelled pairs — fires correctly but coverage is small
+  4. Also detect same-pixel opposite-sign crossings that survive the merge — these are handled by the fill walk's same-pixel span logic
+- The distinction between "dropped pixels" (AA-edge differences) and "true dropout" (cancelled crossings in same pixel) was initially unclear, leading to confusion about why the dropout control wasn't reducing the stb diff.
+
+### What warrants a second pair of eyes
+- The dropout coverage amount (`FIXED_ONE / aa_level`) is heuristic. A better approach would be to compute the actual geometric coverage of the thin stroke at that pixel position, but this requires knowing the stroke width — information not available from the crossing list alone.
+- The `dropout_control` parameter defaults to `true`, which means the AEL rasterizer's output differs from the original `rasterize.h` at dropout pixels. This is intentional but should be documented clearly.
+
+### What should be done in the future
+- Test dropout control at 1×AA (aliased) where its impact is largest
+- Consider a "smart dropout" that estimates the stroke width from the distance between the cancelled crossings and assigns proportional coverage
+- Implement decoupled coordinate/coverage precision (28.8 for coordinates) — this would reduce the number of crossings that fall within the same pixel, making dropout less necessary
+- Test with a CJK font at 12-16px — many CJK strokes are thin and prone to dropout
+
+### Code review instructions
+- `src/rasterize_ael.h`: dropout logic in the merge step and the fill walk's same-pixel handling
+- `scripts/40-dropout-classic.cpp`: classic dropout measurement — verify the detection logic matches the rasterizer
+- `scripts/41-test-dropout.cpp`: no-dropout vs +dropout comparison — check the diff calculation
+
+### Technical details
+- Classic dropout rate at 12px: V=22.2%, A=11.1%, t=16.7%, e=4.2%
+- Dropout impact: 11/22327 pixels fixed at 20px (0.0%)
+- Dropout coverage: FIXED_ONE/aa_level = 8 sub-pixel units = ~32 gray levels at 8×AA
+- Pixel-exact baseline: 666/666 pass with dropout=false
+- Commit: 77d59ca (dropout control), 8a0b1ae (scripts), 937c3e2 (page 9)
