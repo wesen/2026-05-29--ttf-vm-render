@@ -1,0 +1,45 @@
+almanach_studio_version: 1
+theme: minimal
+paperWidth: 384
+bodyScale: 1.3
+feedLines: 8
+blocks:
+  - id: title-9
+    type: title
+    data:
+      text: DROPOUT CONTROL
+      subtitle: "Thin Stroke Recovery"
+  - id: date-9
+    type: date
+    data:
+      date: May 29, 2026
+      day: Friday
+  - id: note-d1
+    type: note
+    data:
+      label: "What Is Dropout"
+      text: "When both edges of a thin stroke fall within the same pixel, no crossing is generated and the pixel gets zero coverage despite being inside the glyph."
+      author: definition
+  - id: note-d2
+    type: note
+    data:
+      label: "When It Happens"
+      text: "Diagonal strokes at small sizes (A V k x). 12px: 22% of sub-rows. 48px: 3-5%. I and r stems: no dropout (wide enough)."
+      author: measurement
+  - id: note-d3
+    type: note
+    data:
+      label: "Detection"
+      text: "Opposite-winding crossings within same pixel, cancelled by merge. Assign minimum: 1/aa_level coverage per sub-row (~32 gray at 8xAA)."
+      author: algorithm
+  - id: note-d4
+    type: note
+    data:
+      label: "Impact"
+      text: "Small — only 11/22327 'dropped' pixels fixed at 20px. Most diff vs stb is AA-edge variation, not true dropout."
+      author: result
+  - id: word-w1
+    type: word
+    data:
+      word: "dropout_control"
+      definition: "bool param on rasterize_ael, default=true. Pass false for pixel-exact match with original rasterizer."
