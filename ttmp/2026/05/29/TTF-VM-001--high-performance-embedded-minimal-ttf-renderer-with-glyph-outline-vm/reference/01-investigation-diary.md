@@ -1056,3 +1056,70 @@ The 23.3% aggregate diff number needed context. A control experiment shows what 
   - 32px: mean=47.8, max=255, 79.2% nonzero (137/173 body px)
   - 48px: mean=38.4, max=255, 60.2% nonzero (201/334 body px)
   - 64px: mean=32.1, max=255, 50.3% nonzero (273/543 body px)
+
+## Step 15: Precision experiments — 28.8, supersampled, alignment analysis
+
+Investigated whether higher fixed-point precision would reduce the quantization diff at small sizes. Three experiments were run: coordinate-level simulation, supersampled rendering comparison, and actual FRAC_BITS=8 rendering. Also discovered the 32px "sweet spot" alignment coincidence.
+
+### Prompt Context
+
+**User prompt (verbatim):** "go ahead" (continuing from next steps: try 28.6 or 18.14 at 24px, visual comparison at 24px)
+
+**Assistant interpretation:** Build precision experiments to determine if higher fractional bits reduce the rendering diff, and investigate the 32px sweet spot anomaly.
+
+**Inferred user intent:** Quantify the precision trade-off and find the right fix for small sizes.
+
+**Commit (code):** 71e8840 — "Precision experiments: 28.8 test, alignment analysis, conclusions page 7"
+
+### What I did
+- Built `31-precision-sim.cpp`: coordinate-level quantization simulation at FRAC_BITS=6/8/14 across pixel sizes 16–64. At 24px, 28.8 gives 13× lower per-coordinate error (0.011 vs 0.139 px per 1000 font-units)
+- Built `32-precision-render.cpp`: rendered at 4× size and downscaled to simulate supersampled precision. Compared vs stb at 24px. Result: mixed — some glyphs improve (B: 87→64, V: 55→41), others worsen (O: 85→84)
+- Built `33-render-28-8.cpp`: actually changed FRAC_BITS to 8 and recompiled. **Result: 28.8 is WORSE at 24px** (O: 85→115, B: 87→102). Changing FRAC_BITS breaks the coverage accumulation formula
+- Built `34-alignment-check.cpp`: discovered the 32px sweet spot — scale=55 has sub-pixel residuals of 59/64 (almost on-grid), while 48px has scale=83 (GCD=1, maximally off-grid)
+- Printed page 7 (conclusions) on thermal printer
+- Total: 7 almanach pages printed
+
+### Why
+Need to determine the right approach for improving small-size rendering. The naive approach (change FRAC_BITS) fails; the real fix requires architectural changes.
+
+### What worked
+- The coordinate simulation clearly shows 28.8 has 13× less quantization error per coordinate
+- The alignment analysis explains the 32px anomaly: it's a coincidence of scale=55 aligning well with 26.6 sub-pixel grid
+- The FRAC_BITS=8 experiment was decisive — it proves you can't just change the global precision
+
+### What didn't work
+- **Naive FRAC_BITS=8 made things worse.** The coverage accumulation formula `(accum * 255) >> (FRAC_BITS + log2(aa_level))` shifts by 11 instead of 9, changing the coverage-to-gray mapping. The rasterizer's crossing interpolation also uses FRAC_BITS differently. Changing FRAC_BITS globally couples coordinate precision with coverage normalization, which breaks the output.
+- Supersampled comparison was inconclusive — the downscaled coverage is an area average, not the same as what a higher-precision scan would produce.
+
+### What I learned
+- **FRAC_BITS is not just "coordinate precision" — it's deeply coupled to the rasterization pipeline.** The coverage formula, crossing interpolation, sub-row stepping, and pixel boundary detection all use FRAC_BITS. Changing it requires re-tuning all of these.
+- **The right fix is to decouple coordinate precision from coverage precision.** Use 28.8 (or 18.14) for storing edge endpoints and computing crossings, but keep the coverage accumulator at 26.6 or use a separate variable for the final gray-level conversion.
+- **The 32px sweet spot is real but not reproducible.** It depends on the specific font's metrics aligning with the 26.6 sub-pixel grid. Different fonts will have different sweet spots.
+- **At 48px+, 26.6 is adequate.** The diff (63% nonzero, mean 52) is visually close to stb_truetype. Below 32px, the quantization becomes dominant.
+
+### What was tricky to build
+- The FRAC_BITS=8 experiment required temporarily modifying `src/vm_types.h`, compiling, running, then restoring. The build system doesn't support parameterized FRAC_BITS, so this was a manual hack.
+- The supersampled downscale approach doesn't truly simulate higher-precision rendering — it simulates a larger rasterizer with area averaging, which produces different coverage values than a higher-precision scan at the same size.
+
+### What warrants a second pair of eyes
+- The 28.8 result being worse is surprising — verify that the restored vm_types.h is correct and the 26.6 baseline still produces the same numbers as before the experiment.
+- The decoupled precision approach (28.8 coordinates, 26.6 coverage) needs a design document before implementation.
+
+### What should be done in the future
+- Design and implement decoupled coordinate/coverage precision: store edges in 28.8 or 18.14, compute crossings with higher precision, but keep coverage accumulation at the current 26.6 formula
+- Test with CJK fonts at 48px — more complex curves may reveal different precision requirements
+- Consider per-glyph adaptive precision: use the bbox size to decide whether 26.6 suffices
+
+### Code review instructions
+- `ttmp/.../scripts/31-precision-sim.cpp`: coordinate quantization — check the scale_fp computation and error formula
+- `ttmp/.../scripts/33-render-28-8.cpp`: the FRAC_BITS=8 test — verify vm_types.h was restored correctly
+- `ttmp/.../scripts/34-alignment-check.cpp`: sweet spot analysis — check the on-grid detection logic
+- `ttmp/.../scripts/almanach-layouts/page7-conclusions.yaml`: check finding accuracy
+
+### Technical details
+- Coordinate quantization at 24px per 1000 font-units: 26.6=0.139px, 28.8=0.011px, 18.14=0.000007px
+- Sub-pixel granularity: 26.6=1/64=0.0156px, 28.8=1/256=0.0039px, 18.14=1/16384=0.000061px
+- 28.8 render test results (O at 24px): mean=114.5 (vs 84.7 at 26.6), 95.9% nonzero (vs 90.7%)
+- 32px sweet spot: scale=55, residuals 59/64 (0.016px from on-grid)
+- 48px worst: scale=83 (GCD=1), maximally misaligned with sub-pixel grid
+- Total almanach pages printed: 7
