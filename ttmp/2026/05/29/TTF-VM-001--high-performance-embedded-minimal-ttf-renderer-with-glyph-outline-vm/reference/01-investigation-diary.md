@@ -772,7 +772,7 @@ The subpixel positioning was the last systematic quality issue. The benchmark pr
 
 - `src/render.h`: pen offset computation `-(fx_min & ~63)` and `-(fy_min_font & ~63)`
 - `src/rasterize.h`: active-edge cursor `edge_cursor` in the scan loop
-- Article: `/home/manuel/code/wesen/go-go-golems/go-go-parc/Projects/2026/05/29/ARTICLE - TTF Rasterizer Bug Hunting - Scale, Windings, and Coverage.md`
+- Article: `/home/manuel/code/wesen/go-go-golems/go-go-parc/Projects/2026/05/30/ARTICLE - TTF Rasterizer Bug Hunting - Scale, Windings, and Coverage.md`
 
 ### Technical details
 
@@ -780,3 +780,63 @@ The subpixel positioning was the last systematic quality issue. The benchmark pr
 - Benchmark: 9.0 µs/glyph (48px, 4xAA), 1.72× vs stb_truetype
 - Compile: 3.4ms one-time, 75KB bytecode (113 bytes/glyph avg)
 - Article: 25,747 bytes, 333 lines, pushed to go-go-parc vault
+
+## Step 11: Add bug demonstration images to Obsidian article
+
+Added visual evidence to the TTF Rasterizer Bug Hunting article in the Obsidian vault. Generated 22 PNG images showing before/after comparisons for key bugs.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 10 — ongoing article image task)
+
+**Assistant interpretation:** Generate comparison and bug-demonstration images for the article, embed them in the Markdown.
+
+**Inferred user intent:** Make the article visually compelling with actual rendered output showing each bug and its fix.
+
+**Commit (code):** b461d73 — "Add rasterizer bug demonstration images to TTF article"
+
+### What I did
+- Created `/tmp/gen_article_images.cpp`: generates side-by-side comparison PNGs (our renderer vs stb_truetype, 8× upscaled) for O, B, zero, I, V, e
+- Created `/tmp/gen_bug_images2.cpp`: generates deliberately-bugged renderings — Bug 1 (scale-by-unitsPerEm, O and I 15% too large) and Bug 2 (negate-on-swap winding, O/B/zero holes filled)
+- Created `/tmp/gen_correct.cpp`: generates fixed-version single images for same glyphs
+- Moved `images-ttf-rasterizer/` from May 29 to May 30 directory (where the article actually lives)
+- Updated article with `![](images-ttf-rasterizer/...)` embeds at 4 locations: Bug 1 (before/after O), Bug 2 (O/B/zero holes filled + after fix O/B/zero), and current quality comparison (O, I, V, B, e side-by-side)
+- Committed and pushed to go-go-parc vault
+
+### Why
+The article was text-only; visual evidence makes each bug concrete and the comparison against stb_truetype shows current rendering quality.
+
+### What worked
+- Bug 2 images are dramatic: O/B/zero holes clearly filled dark in buggy version, clean white in fixed version
+- Bug 1 scale images clearly show 15% size difference
+- Side-by-side comparisons show our renderer is very close to stb_truetype with only subtle AA quantization differences
+
+### What didn't work
+- First attempt at bug image generator failed because `CF` type alias was inside `main()`, not visible to static functions above — had to move it to file scope
+- Bug 4 (coverage endpoint) simulation was abandoned — too hard to faithfully reproduce without re-compiling the rasterizer with the old code
+
+### What I learned
+- Deliberately reintroducing bugs in a separate .cpp is an effective way to generate "before" images without disrupting the working codebase
+- For the winding bug, the key is to negate `winding` during the sort normalization swap — this makes all edges wind in the same direction
+
+### What was tricky to build
+- Getting the winding bug simulation right: had to implement a custom `sort_with_negate` that does the buggy swap-and-negate, then skip the normal `sort_edges_by_y` (which would re-normalize correctly and undo the bug)
+- Image placement: article was in May 30 directory but images were created in May 29 — had to move the directory
+
+### What warrants a second pair of eyes
+- The Bug 1 image shows a larger O, but it's hard to see the exact 15.6% oversizing at 8× upscale — consider adding a 1:1 comparison with both versions overlaid
+- Bug 4 (coverage endpoint) and Bug 5 (subpixel positioning) don't have visual demonstration images — the effects are subtle at high AA levels
+
+### What should be done in the future
+- Generate Bug 4/5 demonstration images if a way to faithfully reproduce those bugs is found
+- Consider adding a pixel-diff heatmap image (showing exactly where the 23.3% remaining diff occurs)
+- Add CJK font rendering images when that's tested
+
+### Code review instructions
+- Article: `Projects/2026/05/30/ARTICLE - TTF Rasterizer Bug Hunting - Scale, Windings, and Coverage.md` — check image embeds and alt text
+- Images: `Projects/2026/05/30/images-ttf-rasterizer/` — 22 PNGs, check bug2-winding-*.png for visible hole-filling
+
+### Technical details
+- All images: 64px target, 8× subpixel AA, 8× nearest-neighbor upscale for visibility
+- Bug image generators: `/tmp/gen_bug_images2.cpp`, `/tmp/gen_article_images.cpp`, `/tmp/gen_correct.cpp`
+- Image categories: bug1-scale-{O,I}, bug2-winding-{O,B,zero}, fixed-{O,B,zero,I,V,e}, compare-{O,B,zero,I,V,e}, our-{O,B,zero,I,V,e}
