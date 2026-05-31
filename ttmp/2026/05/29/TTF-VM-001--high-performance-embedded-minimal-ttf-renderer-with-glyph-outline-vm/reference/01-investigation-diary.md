@@ -840,3 +840,71 @@ The article was text-only; visual evidence makes each bug concrete and the compa
 - All images: 64px target, 8× subpixel AA, 8× nearest-neighbor upscale for visibility
 - Bug image generators: `/tmp/gen_bug_images2.cpp`, `/tmp/gen_article_images.cpp`, `/tmp/gen_correct.cpp`
 - Image categories: bug1-scale-{O,I}, bug2-winding-{O,B,zero}, fixed-{O,B,zero,I,V,e}, compare-{O,B,zero,I,V,e}, our-{O,B,zero,I,V,e}
+
+## Step 12: Create and print almanach with bug demonstration images
+
+Created a 3-page thermal printer almanach for the TTF Rasterizer Bug Hunting article, with composite before/after images embedded as data URLs. All three pages printed successfully on the AtomS3R thermal printer via the crib remote render service.
+
+### Prompt Context
+
+**User prompt (verbatim):** "create and print an almanach with these images as well"
+
+**Assistant interpretation:** Design and print multi-page almanach layouts for the thermal printer, incorporating the bug demonstration and comparison images generated in Step 11.
+
+**Inferred user intent:** Get a physical artifact of the bug hunting work — a pocket-sized reference strip showing the key bugs and current rendering quality.
+
+**Commit (code):** 9f22a0b — "Save all debug/image scripts to ticket scripts/ with compile commands"
+**Commit (code):** cf7c409 — "Add almanach layouts for TTF rasterizer bug hunting (3 pages printed)"
+
+### What I did
+- Downloaded stb_image.h and stb_image_resize2.h for composite image generation
+- Built `20-make-almanach-composite-images.cpp`: creates before/after composites and resized comparison images at 384px thermal paper width
+- Generated 7 composite images: `p1-bug1-scale-O`, `p2-bug2-winding-O`, `p2-bug2-winding-B`, `p3-compare-O/V/B/e`
+- Created 3 YAML almanach layouts with embedded base64 data URL images:
+  - Page 1: Bug #1 Scale Factor — O before (too large) vs after (correct), fix explanation
+  - Page 2: Bug #2 Winding Corruption — O and B holes filled vs clean, root cause explanation
+  - Page 3: Current Quality — O and V side-by-side vs stb_truetype, benchmark numbers
+- Previewed all 3 pages via local Chrome render, verified with VLM
+- Printed all 3 pages via `print-remote` to crib service → AtomS3R thermal printer
+- Saved all scripts to ticket `scripts/` folder with compile commands
+- Also retroactively added compile/run headers to earlier scripts 01–14
+
+### Why
+Physical thermal prints are a tangible record of the debugging work and make the bug effects immediately visible without needing a screen.
+
+### What worked
+- Composite image generator works cleanly with stb_image_resize2 for downscaling comparison images
+- VLM confirmed all 3 pages are readable with clear visual differences in the images
+- All 3 pages printed successfully (2 segments each, ~1382/1402/1173px height)
+
+### What didn't work
+- `stb_image_resize2.h` was not in the project — had to download from nothings/stb repo
+- Missing `#include <string>` in the composite generator (caught by compiler)
+
+### What I learned
+- Thermal paper at 384px width is enough for side-by-side glyph comparisons when downscaled from 8× upscaled images
+- The red divider in comparison images renders as dark gray on thermal paper (expected — no color)
+- base64 data URL embedding works well for images up to ~57KB YAML (page 3 was largest at 57KB)
+
+### What was tricky to build
+- Composite image sizing: had to balance both images at same height while fitting within 384px total width, with aspect ratio preservation for each glyph
+- The `stbir_resize_uint8_linear` API requires careful width/height/stride parameters
+
+### What warrants a second pair of eyes
+- Page 3 comparison images are small at 384px — the subtle AA differences may not be visible on thermal paper at this scale. Consider a dedicated page with just one glyph at larger size.
+
+### What should be done in the future
+- Print a "pixel diff heatmap" page showing exactly where the 23.3% remaining diff occurs
+- Print CJK font rendering when tested
+- Consider a page with Bug #3 (crossing merge) and Bug #5 (subpixel positioning) if visual demonstrations are created
+
+### Code review instructions
+- Almanach layouts: `ttmp/.../scripts/almanach-layouts/page{1,2,3}-*.yaml` — check image blocks and text content
+- Composite generator: `ttmp/.../scripts/20-make-almanach-composite-images.cpp` — check image sizing logic
+- Preview images: `/tmp/ttf-almanach/preview-page{1,2,3}.png`
+
+### Technical details
+- Printer: AtomS3R ALM_0F2320 at 192.168.0.126, 384px (58mm/203dpi)
+- Render service: https://almanach.crib.scapegoat.dev/api/render-and-print
+- Page heights: 1382px, 1402px, 1173px (2 segments each)
+- All images: 8× upscaled from 64px/8×AA renderings, downsampled to fit 384px thermal width
