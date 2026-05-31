@@ -1123,3 +1123,78 @@ Need to determine the right approach for improving small-size rendering. The nai
 - 32px sweet spot: scale=55, residuals 59/64 (0.016px from on-grid)
 - 48px worst: scale=83 (GCD=1), maximally misaligned with sub-pixel grid
 - Total almanach pages printed: 7
+
+## Step 16: Active-edge list rasterizer
+
+Implemented a full active-edge list rasterizer (`rasterize_ael.h`) that maintains a compacted active edge set per pixel row. The sub-row scan iterates only over truly active edges, skipping the "dead zone" of exhausted-but-not-yet-skipped edges that the original rasterizer still visits.
+
+### Prompt Context
+
+**User prompt (verbatim):** "implement full active-edge list, keep a diary as you work, commit at appropriate intervals, print almanach when done"
+
+**Assistant interpretation:** Build an active-edge list rasterizer to replace the original O(all×height) scan with O(active×height), maintaining pixel-exact output.
+
+**Inferred user intent:** Improve rasterizer performance, especially for complex glyphs with many short edges.
+
+**Commit (code):** 7c0d832 — "Implement active-edge list rasterizer (rasterize_ael.h)"
+
+### What I did
+- Built `rasterize_ael.h` with in-place edge compaction at pixel-row boundaries
+- Made AEL the default rasterizer in `render.h` (replacing original `rasterize.h`)
+- Measured active edge ratios: O has 3.6/50=7%, B has 3.4/39=9%, CJK ~6-15%
+- Verified pixel-exact output: 666/666 Go-Regular glyphs PASS at all sizes, 100/100 CJK PASS
+- Benchmarked AEL vs original: Go-Regular ~1.01×, IPA-Gothic 1.08-1.11×
+- Built 4×AA benchmarks: Go-Regular 48px=20.3µs, IPA-Gothic 48px=33.2µs
+- Attempted incremental x-interpolation (22.10, 18.14, 8.24 slope precision) — all had precision drift from mid-sub-row edge activations
+- Saved 4 scripts (35–38): test-ael, test-ael-cjk, active-ratio, bench-4xaa
+
+### Why
+The original rasterizer scans all edges between cursor and break-point per sub-row, but many of those edges are already exhausted (y1 <= y_sub). For glyph B at 48px, only 3.4 out of 19.6 edges in the cursor range are truly active — 83% of iterations are wasted.
+
+### What worked
+- **In-place compaction AEL**: Pixel-exact, 8-11% faster on CJK at 48-96px. The compaction at pixel-row boundaries removes exhausted edges, so sub-row scans only iterate over active edges.
+- **Active ratio measurement**: Quantified the optimization opportunity — O (7% active), B (9% active), CJK (6-15%).
+- **4×AA benchmarks**: Showed that 4×AA is 1.47-1.69× faster than 8×AA with acceptable quality loss for embedded use.
+
+### What didn't work
+- **Incremental x-interpolation (slope-based)**: Tried three precision levels (22.10, 18.14, 8.24 fixed-point slope) and two timing strategies (increment before vs after crossing processing). All had precision drift that caused pixel mismatches. The root cause: when an edge is activated mid-sub-row (y0 between y_sub_prev and y_sub), the incremental update assumes a full dy_step advancement from the previous position, but the edge only existed for a fraction of that step. The exact recomputation every N sub-rows partially fixes this but the first sub-row after activation still has a small error that propagates into coverage differences.
+- **AEL with sorted-by-x active edges**: Computing x-intercepts inside the insertion sort comparison was O(n² × int64 multiply), making it 10× slower than the original.
+- **Cursor-range only AEL** (no compaction): Was pixel-exact but had no speedup because the cursor range still included exhausted edges.
+
+### What I learned
+- **The active-edge list's value is in compaction, not in avoiding the x-intercept computation.** The int64 multiply+divide per active edge per sub-row is unavoidable for pixel-exact output. The savings come from iterating over fewer edges.
+- **For Latin glyphs (~20-30 edges, mostly spanning full height), the AEL provides minimal speedup** (~1%) because most edges ARE active at most sub-rows.
+- **For CJK glyphs (50-100 edges with many short Bézier segments), the AEL provides measurable speedup** (8-11%) because many edges enter and exit within a few pixel rows.
+- **Incremental x-interpolation is fundamentally harder than it appears.** The edge-activation timing issue creates a "partial first step" problem that's easy to overlook and hard to fix without resorting to exact computation.
+- **4×AA is the real speed win for embedded use.** Going from 8× to 4× AA halves the number of sub-rows, giving 1.5-1.7× speedup with quality that's acceptable at 48px+.
+
+### What was tricky to build
+- The incremental x-interpolation had three separate bugs, each producing different failure modes:
+  1. Incrementing ALL edges (including newly activated) before processing → double-stepping new edges
+  2. Incrementing after processing but not tracking y_last → overstepping edges that started mid-sub-row
+  3. Using too-low precision (22.10) → accumulated drift over many sub-rows
+- The AEL sorted-by-x approach required computing x-intercepts inside the sort comparison, which is both slow and hard to get right (the intercept depends on y_sample which differs per edge).
+
+### What warrants a second pair of eyes
+- The compaction logic modifies the edge array in-place. Since `execute_and_rasterize` copies edges from the VM's buffer, this is safe — but if the edge buffer were shared, compaction would corrupt it. The current code is correct because `EdgeBuffer` is passed by value to `rasterize_ael`.
+- The original `rasterize.h` is still included by `rasterize_ael.h` for shared types (Crossing, sort functions). If these were refactored into a shared header, the include dependency would be cleaner.
+
+### What should be done in the future
+- Implement incremental x-interpolation with per-edge y_last tracking and exact first-step computation. The approach: store `y_last` per active edge, compute `delta_y = y_sub - y_last` exactly, and advance `x_curr += slope * delta_y`. This avoids the "full dy_step for partial first step" bug.
+- Test with a font that has very short edges (e.g., a decorative font with many Bézier segments) to validate the AEL's benefit.
+- Consider a "fast approximate" mode with 8.24 slope for use cases where ±1 pixel error is acceptable.
+- Profile the coverage accumulation loop — it may be the dominant cost at larger pixel sizes.
+
+### Code review instructions
+- `src/rasterize_ael.h`: main implementation — check compaction logic and active range management
+- `src/render.h`: verify the include swap (rasterize_ael.h instead of rasterize.h)
+- `scripts/35-test-ael.cpp`: correctness test — verify pixel-exact match logic
+- `scripts/37-active-ratio.cpp`: measurement tool — check the active edge counting
+
+### Technical details
+- Active edge ratio: O=3.6/50(7%), B=3.4/39(9%), I=2.0/7(28%), e=2.1/27(8%)
+- AEL performance (Go-Regular): 48px=14.9µs, 96px=32.4µs
+- AEL performance (IPA-Gothic): 48px=51.6µs, 96px=92.0µs
+- 4×AA performance: Go-Regular 48px=20.3µs, IPA-Gothic 48px=33.2µs
+- Incremental slope attempts: 22.10 (6%/12px error), 18.14 (0.004px drift but still mismatches), 8.24 (same issues)
+- Commit: 7c0d832 (AEL implementation), 4774516 (scripts)
