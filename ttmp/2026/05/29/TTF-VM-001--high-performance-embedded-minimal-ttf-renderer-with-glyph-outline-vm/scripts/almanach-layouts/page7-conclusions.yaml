@@ -1,0 +1,51 @@
+almanach_studio_version: 1
+theme: minimal
+paperWidth: 384
+bodyScale: 1.3
+feedLines: 8
+blocks:
+  - id: title-7
+    type: title
+    data:
+      text: TTF RASTERIZER
+      subtitle: "Precision Findings"
+  - id: date-7
+    type: date
+    data:
+      date: May 30, 2026
+      day: Friday
+  - id: note-f1
+    type: note
+    data:
+      label: "1. Diff Is Real Quantization"
+      text: "Control (self+1 subpx): mean 0.8, max 4. Vs stb: mean 47, max 255. 60x larger than baseline. Not subpixel sensitivity."
+      author: experiment
+  - id: note-f2
+    type: note
+    data:
+      label: "2. Small Sizes Are Hard"
+      text: "At 24px: 91% body pixels differ, mean 85. At 64px: 56%, mean 47. 26.6 is marginal below 32px."
+      author: multisize
+  - id: note-f3
+    type: note
+    data:
+      label: "3. 32px Sweet Spot"
+      text: "32px shows mean 14.4 — 3x better than 48px (51.8). Cause: scale=55 is almost on-grid (residuals 59/64, near 0). Alignment coincidence, not fundamental."
+      author: alignment
+  - id: note-f4
+    type: note
+    data:
+      label: "4. 28.8 Makes It Worse"
+      text: "Naively changing FRAC_BITS 6->8 increases diff at 24px (O: 84->114). FRAC_BITS affects coverage accumulation, not just coordinates. Proper fix needs separate coord vs coverage precision."
+      author: precision
+  - id: word-w1
+    type: word
+    data:
+      word: "26.6 OK 48px+"
+      definition: "marginal below 32px, need refactored precision for small"
+  - id: note-f5
+    type: note
+    data:
+      label: "5. Path Forward"
+      text: "Decouple coordinate precision from coverage accumulation. Use 28.8 for coordinates but keep 26.6 for scan/coverage. Or use 18.14 accumulators. At 48px+, current quality is close to float."
+      author: design
