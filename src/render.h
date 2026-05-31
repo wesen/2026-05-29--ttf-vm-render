@@ -6,6 +6,7 @@
 #include "ttf_decode.h"
 #include "vm_compile.h"
 #include "vm_quad.h"
+#include "rasterize.h"
 #include "rasterize_ael.h"
 
 namespace ttfvm {
@@ -69,7 +70,7 @@ struct CompiledFont {
         return 0;
     }
 
-    // Full render: execute VM + rasterize
+    // Full render: execute VM + rasterize (using active-edge list)
     //
     // Strategy for Y-flip:
     //   We rasterize in font-space (Y-up) where the winding values
@@ -81,11 +82,18 @@ struct CompiledFont {
     //   Y-flipping edges, which makes all windings the same sign
     //   and breaks holes in glyphs like '0', 'B', '8'.
     //
+    // Rasterizer selection:
+    //   By default, uses the active-edge list (AEL) rasterizer which
+    //   skips exhausted edges per pixel row. To use the simpler
+    //   original rasterizer instead, call execute_and_rasterize_impl
+    //   with use_ael=false.
+    //
     int execute_and_rasterize(uint16_t glyph_id, int pixel_size,
                                int aa_level,
                                CoverageMask &mask,
                                int &out_x, int &out_y,
-                               int &out_w, int &out_h)
+                               int &out_w, int &out_h,
+                               bool use_ael = true)
     {
         if (glyph_id >= num_compiled || !glyphs[glyph_id].valid) {
             out_x = out_y = out_w = out_h = 0;
@@ -173,7 +181,11 @@ struct CompiledFont {
         mask.stride = out_w;
         mask.clear();
 
-        rasterize_ael<MAX_EDGES, 4096>(edge_buf, out_w, out_h, aa_level, mask);
+        if (use_ael) {
+            rasterize_ael<MAX_EDGES, 4096>(edge_buf, out_w, out_h, aa_level, mask);
+        } else {
+            rasterize<MAX_EDGES, 4096>(edge_buf, out_w, out_h, aa_level, mask);
+        }
 
         // Flip the coverage mask vertically
         for (int y = 0; y < out_h / 2; y++) {
