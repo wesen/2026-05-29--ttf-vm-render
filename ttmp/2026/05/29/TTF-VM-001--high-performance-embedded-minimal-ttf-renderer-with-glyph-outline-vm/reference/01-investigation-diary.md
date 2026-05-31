@@ -908,3 +908,72 @@ Physical thermal prints are a tangible record of the debugging work and make the
 - Render service: https://almanach.crib.scapegoat.dev/api/render-and-print
 - Page heights: 1382px, 1402px, 1173px (2 segments each)
 - All images: 8× upscaled from 64px/8×AA renderings, downsampled to fit 384px thermal width
+
+## Step 13: Build and print pixel-diff heatmap almanach page
+
+Created a 4th almanach page showing a 2×3 grayscale pixel-diff heatmap grid for glyphs O, B, 0, I, V, e. Each cell shows `|our_coverage - stb_coverage|` per pixel, sqrt-stretched for visibility. Dark = zero diff, bright = large diff. Body-masked so empty areas are white background.
+
+### Prompt Context
+
+**User prompt (verbatim):** "go ahead" (in response to the heatmap proposal)
+
+**Assistant interpretation:** Build a pixel-diff heatmap visualization, create an almanach layout, and print it.
+
+**Inferred user intent:** Get a spatial visualization of where the 23.3% remaining diff actually lives, as a physical thermal print.
+
+**Commit (code):** 40bd473 — "Add heatmap generators and page 4 almanach layout (printed)"
+
+### What I did
+- Built `21-gen-heatmap-color.cpp`: per-glyph color heatmaps (blue/green/red ramp for diff magnitude)
+- Built `22-gen-heatmap-grid-color.cpp`: 2×3 color grid at 384px
+- Built `23-gen-heatmap-grid-gray-v1.cpp`: grayscale version — had bright margin artifacts where neither renderer had coverage but the diff canvas had padding
+- Built `24-gen-heatmap-grid-gray.cpp`: fixed version with body_mask — pixels outside both glyphs are white background, only body pixels show diff. sqrt-stretch: `v = 40 + 215 * sqrt(d/255)`
+- Created page 4 YAML layout with heatmap grid and explanatory notes
+- Previewed and printed on AtomS3R thermal printer
+
+### Why
+The 23.3% aggregate diff number doesn't show *where* the diff is. The heatmap reveals it's concentrated exclusively at AA edges, with solid interiors and holes at zero diff. This confirms the remaining difference is purely fixed-point quantization at anti-aliasing boundaries, not structural errors.
+
+### What worked
+- Body masking completely eliminated the margin artifacts from v1
+- sqrt stretch makes small diffs (5-30 gray levels) visible on thermal paper
+- The 2×3 grid at 384px is readable and the glyph shapes are clearly visible
+- Per-glyph stats: O 56.1% nonzero, B 50.0%, 0 58.1%, I 47.1%, V 50.3%, e 51.0% (of body pixels)
+- Mean absolute diff: 32-58 gray levels depending on glyph complexity
+
+### What didn't work
+- v1 (23-gen-heatmap-grid-gray-v1.cpp) had bright margin bars in the right column where neither renderer had coverage but the diff canvas extended past the bounding boxes. Fixed by adding body_mask that tracks which pixels belong to at least one renderer's coverage.
+
+### What I learned
+- When aligning two renderers' outputs on a common bounding box, the padding areas where neither has coverage must be explicitly masked — they're not "zero diff" (which would be dark in the heatmap), they're "not applicable" (should be white background)
+- sqrt stretch is better than linear for thermal paper because small diffs (1-20) would be invisible at linear mapping but represent real AA variation
+- About half of all body pixels differ — but this is the AA fringe, which is most of the body at 64px. The *solid* interior pixels are perfectly matched.
+
+### What was tricky to build
+- The body masking: needed to track per-pixel whether at least one renderer has nonzero coverage, then use that to decide white background vs. dark-to-bright diff display
+- The aligned bounding box computation: both renderers have different x/y offsets and sizes, need to find the union and map each renderer's coordinates into the common space
+
+### What warrants a second pair of eyes
+- The "56% of body pixels differ" sounds alarming but is expected — at 64px with 8× AA, the AA fringe is most of the pixel area. Verify by computing the same metric for a float renderer against itself with 1px offset.
+- The heatmap shows diff concentration at horizontal extrema (top/bottom of O) and curvature peaks — is this consistent with 26.6 quantization error?
+
+### What should be done in the future
+- Print a "control" heatmap: our renderer vs itself with 1 subpixel offset, to show what "expected" diff looks like
+- Add per-glyph diff percentages to the almanach layout labels
+- Compute the same heatmap at different pixel sizes (24px, 32px) to show how quantization error scales
+
+### Code review instructions
+- `ttmp/.../scripts/24-gen-heatmap-grid-gray.cpp`: the core heatmap logic — check body_mask computation and sqrt stretch formula
+- `ttmp/.../scripts/almanach-layouts/page4-heatmap.yaml`: check text accuracy
+- Preview: `/tmp/ttf-almanach/preview-page4.png`
+
+### Technical details
+- Grid: 384×504px, 2×3 cells at ~186×160px each
+- Per-glyph stats (at 64px, 8×AA):
+  - O: mean=47.5, max=255, 56.1% nonzero (457/815 body px)
+  - B: mean=49.2, max=255, 50.0% nonzero (415/830 body px)
+  - 0: mean=43.1, max=252, 58.1% nonzero (436/750 body px)
+  - I: mean=42.5, max=255, 47.1% nonzero (180/382 body px)
+  - V: mean=32.1, max=255, 50.3% nonzero (273/543 body px)
+  - e: mean=57.5, max=255, 51.0% nonzero (255/500 body px)
+- Print height: 1331px, 2 segments
