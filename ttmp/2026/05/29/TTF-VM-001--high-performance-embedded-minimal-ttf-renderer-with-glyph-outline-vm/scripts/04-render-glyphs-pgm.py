@@ -1,3 +1,5 @@
+# Run: python3 ttmp/.../scripts/04-render-glyphs-pgm.py <path.pgm>
+
 """Render PGM glyph images as ASCII art for visual inspection."""
 import sys
 

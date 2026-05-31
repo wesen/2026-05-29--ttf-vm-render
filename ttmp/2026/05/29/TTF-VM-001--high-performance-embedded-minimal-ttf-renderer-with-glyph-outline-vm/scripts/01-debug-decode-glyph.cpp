@@ -1,3 +1,5 @@
+// Compile: cd /home/manuel/code/wesen/2026-05-29--ttf-vm-render && g++ -std=c++17 -O2 -Isrc -fno-exceptions -fno-rtti -o /tmp/01-debug-decode-glyph ttmp/.../scripts/01-debug-decode-glyph.cpp -lm && /tmp/01-debug-decode-glyph
+
 // Debug decoder: byte-by-byte trace for a single glyph
 #include "ttf_parse.h"
 #include "ttf_cmap.h"

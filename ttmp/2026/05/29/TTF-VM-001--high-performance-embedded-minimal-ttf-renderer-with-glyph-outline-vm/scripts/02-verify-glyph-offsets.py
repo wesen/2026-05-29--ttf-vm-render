@@ -1,3 +1,5 @@
+# Run: python3 ttmp/.../scripts/02-verify-glyph-offsets.py /usr/share/fonts/fonts-go/Go-Regular.ttf
+
 """Verify glyph offsets from loca table against fonttools."""
 import struct
 import sys

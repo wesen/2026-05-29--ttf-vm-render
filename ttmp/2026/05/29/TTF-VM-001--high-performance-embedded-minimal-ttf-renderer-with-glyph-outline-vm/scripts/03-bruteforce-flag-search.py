@@ -1,3 +1,5 @@
+# Run: python3 ttmp/.../scripts/03-bruteforce-flag-search.py /usr/share/fonts/fonts-go/Go-Regular.ttf <glyph_id>
+
 """Brute-force search for the correct instruction length that produces
 matching coordinates when parsing a specific glyph's flag/coordinate data.
 This was used to diagnose the TTF decoder coordinate parsing bug."""

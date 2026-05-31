@@ -1,3 +1,5 @@
+# Run: ./13-glyph-dump > /tmp/glyph_dump.jsonl && python3 ttmp/.../scripts/14-compare-glyphs-sqlite.py /tmp/glyph_dump.jsonl ttmp/.../scripts/glyph_validation.db
+
 #!/usr/bin/env python3
 """14-compare-glyphs-sqlite.py — Compare our decoder output against fonttools ground truth.
 

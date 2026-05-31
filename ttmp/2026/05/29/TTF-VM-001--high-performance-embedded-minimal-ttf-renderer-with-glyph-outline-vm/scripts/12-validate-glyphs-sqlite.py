@@ -1,3 +1,7 @@
+# Depends: fonttools (pip install fonttools), sqlite3
+
+# Run: python3 ttmp/.../scripts/12-validate-glyphs-sqlite.py /usr/share/fonts/fonts-go/Go-Regular.ttf
+
 #!/usr/bin/env python3
 """12-validate-glyphs-sqlite.py — Build SQLite database of per-glyph validation data.
 

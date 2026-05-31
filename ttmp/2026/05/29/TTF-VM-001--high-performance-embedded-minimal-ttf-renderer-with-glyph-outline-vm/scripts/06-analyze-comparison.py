@@ -1,3 +1,5 @@
+# Run: python3 ttmp/.../scripts/06-analyze-comparison.py /path/to/compare/directory/
+
 #!/usr/bin/env python3
 """Analyze side-by-side comparison PNGs from the glyph atlas.
 Reads the compare/ directory, finds the red divider, and reports
