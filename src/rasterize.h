@@ -99,6 +99,12 @@ int rasterize(EdgeBuffer<MAX_EDGES> &edges,
     // Allocate crossing array on the stack (static)
     Crossing crossings[MAX_CROSSINGS];
 
+    // Active-edge sweep: track the first edge that could be active.
+    // Since edges are sorted by y0, once an edge's y0 is past the
+    // current scan position, all subsequent edges are also past.
+    // Edges with y1 <= current_y are exhausted and can be skipped.
+    size_t edge_cursor = 0;  // first potentially-active edge
+
     // For each pixel row, compute coverage from sub-rows
     for (int py = 0; py < height; py++) {
         uint8_t *row = mask.pixels + py * mask.stride;
@@ -110,51 +116,34 @@ int rasterize(EdgeBuffer<MAX_EDGES> &edges,
         }
 
         for (int sub = 0; sub < aa_level; sub++) {
-            // Sub-pixel y position in 26.6
-            // Top of pixel row py = py << FRAC_BITS
-            // Sub-row offset: sub * (FIXED_ONE / aa_level)
             fixed_t y_sub = (py << FRAC_BITS) + (sub * FIXED_ONE) / aa_level;
             fixed_t y_sub_next = (py << FRAC_BITS) + ((sub + 1) * FIXED_ONE) / aa_level;
 
-            // Collect active edges at this sub-row
-            // Minimum Y extent for an edge to contribute: one sub-row height.
-            // Edges with smaller dy are nearly-horizontal artifacts from Bézier
-            // flattening that cause spurious single-sub-row fill (gray lines).
-            fixed_t min_dy = FIXED_ONE / aa_level;  // one sub-row in 26.6
+            fixed_t min_dy = FIXED_ONE / aa_level;
             size_t n_cross = 0;
 
-            for (size_t ei = 0; ei < edges.count; ei++) {
+            // Advance cursor past exhausted edges (y1 <= y_sub)
+            while (edge_cursor < edges.count &&
+                   edges.items[edge_cursor].y1 <= y_sub) {
+                edge_cursor++;
+            }
+
+            // Scan from cursor to first edge past y_sub_next
+            size_t ei = edge_cursor;
+            for (; ei < edges.count; ei++) {
                 const Edge &e = edges.items[ei];
 
-                // Edge must intersect this sub-row
                 if (e.y0 > y_sub_next) break;  // sorted by y0, no more relevant
                 if (e.y1 <= y_sub) continue;    // edge ends above sub-row
 
-                // Skip near-horizontal edges (dy < 1 sub-row)
-                // These create single-sub-row spurious crossings
                 if ((e.y1 - e.y0) < min_dy) continue;
 
-                // Compute x-intersection.
-                // CRITICAL: use y_sample = max(y_sub, e.y0), NOT y_sub.
-                // If an edge starts within the sub-row (y_sub < y0 < y_sub_next),
-                // computing x at y_sub extrapolates BEFORE the edge start,
-                // producing an x that doesn't correspond to any actual point
-                // on the edge. When two adjacent contour edges meet at a
-                // sub-row boundary (one ending, one starting), both produce
-                // x-positions that are nearly the same but on opposite sides
-                // of the meeting point, creating a spurious thin fill sliver
-                // that corrupts the winding fill in holes.
-                //
-                // By clamping to e.y0, we ensure the x-intersection is always
-                // at or after the edge start, eliminating the extrapolation
-                // artifact.
                 int32_t dy = e.y1 - e.y0;
                 int32_t dx = e.x1 - e.x0;
-                int32_t x_intersect;
-                if (dy == 0) continue;  // shouldn't happen (normalized)
+                if (dy == 0) continue;
 
                 fixed_t y_sample = (e.y0 > y_sub) ? e.y0 : y_sub;
-                x_intersect = e.x0 + (int32_t)(
+                int32_t x_intersect = e.x0 + (int32_t)(
                     ((int64_t)(y_sample - e.y0) * dx) / dy
                 );
 
