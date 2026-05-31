@@ -6,7 +6,7 @@
 #include "ttf_decode.h"
 #include "vm_compile.h"
 #include "vm_quad.h"
-#include "rasterize.h"
+#include "rasterize_ael.h"
 
 namespace ttfvm {
 
@@ -173,7 +173,7 @@ struct CompiledFont {
         mask.stride = out_w;
         mask.clear();
 
-        rasterize<MAX_EDGES, 4096>(edge_buf, out_w, out_h, aa_level, mask);
+        rasterize_ael<MAX_EDGES, 4096>(edge_buf, out_w, out_h, aa_level, mask);
 
         // Flip the coverage mask vertically
         for (int y = 0; y < out_h / 2; y++) {
