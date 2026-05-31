@@ -1,5 +1,4 @@
-// Compile: cd /home/manuel/code/wesen/2026-05-29--ttf-vm-render && g++ -std=c++17 -O2 -Isrc -o /tmp/make_almanach_images /home/manuel/code/wesen/2026-05-29--ttf-vm-render/ttmp/2026/05/29/TTF-VM-001--high-performance-embedded-minimal-ttf-renderer-with-glyph-outline-vm/scripts/20-make-almanach-composite-images.cpp -lm && /tmp/make_almanach_images  # NOTE: needs stb_image.h, stb_image_resize2.h, stb_image_write.h in include path
-
+|// Compile: cd /home/manuel/code/wesen/2026-05-29--ttf-vm-render && g++ -std=c++17 -O2 -I. -o /tmp/make_almanach_images ttmp/.../scripts/20-make-almanach-composite-images.cpp -lm && /tmp/make_almanach_images  # needs stb_image.h + stb_image_resize2.h in include path
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 #define STB_IMAGE_RESIZE_IMPLEMENTATION
