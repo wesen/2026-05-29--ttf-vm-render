@@ -126,31 +126,24 @@ struct CompiledFont {
         if (out_h > 256) out_h = 256;
 
         // Execute VM in font-space coordinates (Y-up)
-        // Pen offset: shift edges so bounding box maps to the mask area
-        fixed_t pen_offset_x = -(fx_min) + (FIXED_HALF);
-        // For Y: we want font y_min → rasterizer row (out_h-1)
-        //         font y_max → rasterizer row 0
-        // The rasterizer scans from row 0 (top) upward in font space.
-        // We offset pen.y so that y_min maps to the bottom of the mask.
-        // In font space: pen starts at y=0, edges go upward (positive y).
-        // We want: rasterizer_y = font_y - fy_min_font
-        // So: pen_offset_y = -fy_min_font (shift so y_min→0)
-        // Then: rasterizer row = (font_y - fy_min_font) >> FRAC_BITS
-        // But the rasterizer scans top-to-bottom (row 0 to row H).
-        // In font space, y_max > y_min, so row 0 = y_max, row H = y_min.
-        // We need to INVERT: rasterizer_row = out_h - 1 - (font_y - fy_min_font)>>FRAC_BITS
-        // OR: we can shift edges so y_max→0 and y_min→H, then the
-        //     rasterizer naturally scans from top=y_max to bottom=y_min.
-        //     But that's the WRONG direction in font space!
+        // Pen offset: shift edges so bounding box maps to the mask area.
         //
-        // Simplest approach: rasterize in font space (Y-up), then flip.
-        // Rasterizer scans from y=0 to y=H-1. In font space, y increases
-        // upward. So rasterizer row 0 = bottom of glyph (y_min),
-        // row H-1 = top of glyph (y_max). The output will be upside down.
-        // We flip it after rasterization.
-        //
-        // Pen offset: shift so that y_min → row 0
-        fixed_t pen_offset_y = -fy_min_font + (FIXED_HALF);
+        // For X: we shift so that fx_min maps to pixel 0 in the mask.
+        // The fractional part of fx_min (fx_min & 63) is preserved —
+        // this gives correct subpixel positioning that matches
+        // stb_truetype's float-precision edge placement.
+        // Previously we used -(fx_min) + 0.5 which added an arbitrary
+        // 0.5px offset, causing systematic AA differences.
+        fixed_t pen_offset_x = -(fx_min & ~63);
+        //   fx_min = (int_part << 6) + frac_part
+        //   -(fx_min & ~63) = -int_part << 6
+        //   After offset: edge at fx_min becomes fx_min - (int_part << 6) = frac_part
+        //   The fractional part is preserved, giving correct subpixel position.
+
+        // For Y: rasterize in font-space (Y-up), then flip output.
+        // Pen offset: shift so that fy_min_font → row 0.
+        // Preserve the fractional part for accurate subpixel Y positioning.
+        fixed_t pen_offset_y = -(fy_min_font & ~63);
 
         EdgeBuffer<MAX_EDGES> edge_buf;
         GlyphVM<MAX_EDGES> vm(edge_buf);
