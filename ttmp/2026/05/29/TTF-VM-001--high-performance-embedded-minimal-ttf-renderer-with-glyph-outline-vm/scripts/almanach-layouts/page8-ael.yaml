@@ -1,0 +1,51 @@
+almanach_studio_version: 1
+theme: minimal
+paperWidth: 384
+bodyScale: 1.3
+feedLines: 8
+blocks:
+  - id: title-8
+    type: title
+    data:
+      text: ACTIVE-EDGE LIST
+      subtitle: "Rasterizer Optimization"
+  - id: date-8
+    type: date
+    data:
+      date: May 29, 2026
+      day: Friday
+  - id: note-a1
+    type: note
+    data:
+      label: "Strategy"
+      text: "Compact active edge set per pixel row. Remove exhausted edges. Sub-row scan: O(active) not O(all)."
+      author: design
+  - id: note-a2
+    type: note
+    data:
+      label: "Active Ratio"
+      text: "O: 3.6/50=7%, B: 3.4/39=9%, CJK: 5-10/~55=9-18%. Most edges span full height. Savings limited."
+      author: measurement
+  - id: note-a3
+    type: note
+    data:
+      label: "Performance"
+      text: "Latin 48px: 1.01x (negligible). CJK 48px: 1.08x. CJK 96px: 1.11x. Compaction helps complex glyphs."
+      author: benchmark
+  - id: note-a4
+    type: note
+    data:
+      label: "Incremental X Failed"
+      text: "Tried 22.10, 18.14, 8.24 slope. All drift from mid-sub-row activation. Exact first step needed but complex."
+      author: experiment
+  - id: note-a5
+    type: note
+    data:
+      label: "4xAA Speed Win"
+      text: "8x->4x AA: 1.5-1.7x faster. Go 48px: 30->20us. CJK 48px: 56->33us. Acceptable quality at 48px+."
+      author: embedded
+  - id: word-w1
+    type: word
+    data:
+      word: "Pixel-exact"
+      definition: "AEL output identical to original. Verified 666/666 glyphs, 5 sizes, 2 fonts."
