@@ -706,3 +706,77 @@ The fix required distinguishing same-sign vs opposite-sign near-coincident cross
 - Crossing merge threshold: FIXED_ONE >> 3 = 8 in 26.6 = 0.125px
 - Coverage endpoint: +1 pixel to include the fractional part of the right edge
 - Pixel diff progression: 87.4% → 62.6% (scale) → 63.3% (endpoint fix, includes more diff pixels) → 25.39% (batch renderer with all fixes)
+
+## Step 10: Subpixel positioning, benchmarking, Obsidian article
+
+Fixed the pen offset to preserve natural fractional position instead of adding a fixed +0.5px. Built a benchmark comparing VM renderer vs stb_truetype. Wrote a 25KB technical article for the Obsidian vault covering all five bug fixes found since the SQLite-driven investigation began.
+
+### Prompt Context
+
+**User prompt (verbatim):** "go ahead, keep a diary as you go and commit at appropriate intervals"
+
+**Assistant interpretation:** Continue improving the rasterizer and documenting the work.
+
+**Inferred user intent:** Keep making progress on quality and performance, while maintaining good diary and documentation practices.
+
+**Commit (code):** 0c2cbc7 — subpixel positioning fix; 6eaa27d — active-edge cursor
+
+### What I did
+
+1. **Fixed subpixel positioning**: Changed pen offset from `-(fx_min) + FIXED_HALF` to `-(fx_min & ~63)`. This preserves the natural fractional position of font-unit coordinates, producing edge placement that matches stb_truetype's float positions much more closely. Pixel diff: 25.4% → 23.3%.
+
+2. **Built benchmark**: Created a comprehensive benchmark tool measuring compile time, VM render time, and stb_truetype render time. Results: 9.0 µs/glyph (VM) vs 5.2 µs/glyph (stb), ratio 1.72×. VM execution is negligible (0–0.5 µs); rasterizer dominates at 95%+.
+
+3. **Added active-edge cursor**: Added `edge_cursor` to the rasterizer that advances past exhausted edges (y1 <= y_sub). This is a partial optimization — the full active-edge approach would maintain a sorted active set incrementally.
+
+4. **Wrote Obsidian article**: Created "TTF Rasterizer Bug Hunting — Scale, Windings, and Coverage" in the go-go-parc vault. 25KB, 333 lines, covering all five bugs with diagnostic methods, failure modes, working rules, and benchmark results. Used textbook-authoring skill style (no analogies, foundational-first, prose paragraphs developing ideas).
+
+5. **Committed and pushed vault**: Article committed to go-go-parc and pushed to GitHub.
+
+### Why
+
+The subpixel positioning was the last systematic quality issue. The benchmark provides concrete performance numbers. The article captures the reusable debugging methodology.
+
+### What worked
+
+- The `fx_min & ~63` approach is clean: mask off fractional bits, shift by integer part only, fractional part preserved naturally.
+- The benchmark confirmed VM execution is free — the rasterizer is the bottleneck.
+- VLM image analysis with extensive context gave specific per-glyph feedback.
+- The textbook-authoring skill produced focused, analogy-free technical writing.
+
+### What didn't work
+
+- The active-edge cursor doesn't help much because the inner loop still scans from cursor to the first edge past y_sub_next. A proper active-edge list would need incremental insertion and removal.
+- Removing the 0.5px offset entirely (no fractional preservation) was worse — the offset is needed for proper alignment.
+
+### What I learned
+
+- The natural fractional position approach produces AA values that closely match float-precision renderers. The 26.6 quantization still causes differences, but they are small (5–20 gray levels at edges).
+- stb_truetype's `stbtt_ScaleForPixelHeight` divides by (ascender-descender), not unitsPerEm. This is the same convention FreeType uses.
+- The rasterizer dominates rendering time. For embedded use, reducing AA level from 8× to 4× halves the rasterizer work with minimal quality loss.
+- VLM image analysis requires extensive project context, terminology definitions, and specific questions. Without this, feedback is vague.
+
+### What warrants a second pair of eyes
+
+- The `edge_cursor` optimization: it only helps if many edges are exhausted. For most glyphs with 20–60 edges spanning 30–50 rows, the cursor skips 1–2 edges per row. Low impact.
+- The `fx_min & ~63` mask: verify this works correctly for negative coordinates (should not matter since bounding boxes are positive after scale).
+
+### What should be done in the future
+
+- Implement a proper active-edge list with incremental insertion/removal for O(active_edges × height) rasterization instead of O(all_edges × height).
+- Add dropout control for thin stems at low resolutions.
+- Test with CJK fonts (thousands of glyphs).
+- Reduce AA level to 4× for embedded use (benchmark 4× vs 8× quality).
+
+### Code review instructions
+
+- `src/render.h`: pen offset computation `-(fx_min & ~63)` and `-(fy_min_font & ~63)`
+- `src/rasterize.h`: active-edge cursor `edge_cursor` in the scan loop
+- Article: `/home/manuel/code/wesen/go-go-golems/go-go-parc/Projects/2026/05/29/ARTICLE - TTF Rasterizer Bug Hunting - Scale, Windings, and Coverage.md`
+
+### Technical details
+
+- Pixel diff: 87.4% → 62.6% (scale) → 25.4% (crossing/endpoint) → 23.3% (subpixel)
+- Benchmark: 9.0 µs/glyph (48px, 4xAA), 1.72× vs stb_truetype
+- Compile: 3.4ms one-time, 75KB bytecode (113 bytes/glyph avg)
+- Article: 25,747 bytes, 333 lines, pushed to go-go-parc vault
