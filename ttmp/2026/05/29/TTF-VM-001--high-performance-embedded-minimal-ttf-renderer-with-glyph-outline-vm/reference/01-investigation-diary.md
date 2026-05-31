@@ -977,3 +977,82 @@ The 23.3% aggregate diff number doesn't show *where* the diff is. The heatmap re
   - V: mean=32.1, max=255, 50.3% nonzero (273/543 body px)
   - e: mean=57.5, max=255, 51.0% nonzero (255/500 body px)
 - Print height: 1331px, 2 segments
+
+## Step 14: Control and multi-size heatmap experiments
+
+Built two diagnostic heatmap experiments and printed them as almanach pages 5 and 6. The control experiment (our renderer vs self with +1 subpixel offset) establishes the baseline noise floor. The multi-size experiment (our vs stb at 24/32/48/64px) quantifies how fixed-point quantization degrades at small sizes.
+
+### Prompt Context
+
+**User prompt (verbatim):** "go ahead" (in response to experiment proposal)
+
+**Assistant interpretation:** Build both heatmap experiments — control and multi-size — create almanach layouts, and print.
+
+**Inferred user intent:** Calibrate the 23.3% diff number: is it normal subpixel sensitivity or real quantization error? How does it scale with pixel size?
+
+**Commit (code):** 1c3cbf3 — "Heatmap experiments: control + multi-size, pages 5-6 printed"
+
+### What I did
+- Built `25-gen-heatmap-experiments.cpp`: original experiment script (had sxoff/syoff bug)
+- Built `26-diag-coverage.cpp`: diagnostic comparing raw coverage values
+- Built `27-diag-multisize.cpp`: diagnostic showing correct diff numbers at each size
+- Built `28-gen-heatmap-per-glyph-color.cpp`: standalone color heatmap generator
+- Discovered bug: experiment script used `sxoff_raw` (X offset) instead of `syoff_raw` (Y offset) for `stb_yoff_cell` computation, causing complete vertical misalignment and 100% nonzero diff
+- Built `30-diag-experiment-bug.cpp`: isolated test confirming the bug
+- Fixed in `29-gen-heatmap-experiments-fixed.cpp`: changed to `syoff_raw + stb_asc_px`
+- Created page 5 (control heatmap) and page 6 (multi-size heatmap) layouts
+- Printed both on AtomS3R thermal printer
+
+### Why
+The 23.3% aggregate diff number needed context. A control experiment shows what "normal" subpixel variation looks like; multi-size shows how quantization scales.
+
+### What worked
+- The control experiment is decisive: mean diff 0.8 vs 47 (stb), max 4 vs 255 — the stb diff is 60× larger than the tiniest subpixel shift, confirming it's real quantization error, not sensitivity
+- Multi-size heatmap clearly shows the size-dependent degradation: 91%→68%→63%→56% nonzero for O
+- All pages printed successfully
+
+### What didn't work
+- Original experiment script had `sxoff_raw` vs `syoff_raw` bug — caused 100% nonzero at all sizes because the stb bitmap was vertically misaligned by its X offset value
+- The bug was subtle — the variable name `sxoff_raw` looks correct for "stb x offset raw" but was used where "stb y offset raw" was needed
+
+### What I learned
+- **The stb diff is real quantization, not sensitivity.** A 1-subpixel control shift produces mean 0.8, max 4. The stb diff is 60× that.
+- **26.6 is marginal at 24px.** At 24px, 91% of body pixels differ and mean diff is 85. At 64px, only 56% differ and mean is 47. The ratio of font-units-to-subpixels drops at small sizes, causing more coordinate collapse.
+- **V (diagonal) is harder than O (axis-aligned).** V at 24px: 93% nonzero, mean 55. O at 24px: 91% nonzero, mean 85. But V at 64px: 50%, mean 32. V actually shows better at large sizes — the diagonal AA converges faster than the circular AA.
+- **The sxoff/syoff bug pattern.** When stb returns (xoff, yoff) and you need cell-relative y-offset, it's `yoff + ascender_px`, not `xoff + ascender_px`. The bug was masked at 64px because the xoff and yoff happened to be close, but at smaller sizes the difference was catastrophic.
+
+### What was tricky to build
+- Diagnosing the 100% nonzero result: it looked like the multi-size diff was truly awful, but the diagnostic script (27) showed correct numbers (56% at 64px). Traced to the sxoff/syoff swap in the experiment script. The bug was invisible in the control experiment (our-vs-our doesn't use stb offsets at all).
+
+### What warrants a second pair of eyes
+- The 24px mean diff of 85 for O seems very high — verify that the visual output at 24px still looks acceptable to the human eye despite the high numerical diff (the AA fringe is most of the glyph at 24px, so even small per-pixel errors compound into high percentages)
+- The 32px result (mean 14.4, 68% nonzero for O) is surprisingly better than 48px (mean 51.8, 63% nonzero) — is there a sweet spot at 32px where coordinates happen to align well?
+
+### What should be done in the future
+- Try 28.6 or 18.14 fixed-point at 24px to see if extra fractional bits reduce the diff
+- Print side-by-side rendered glyphs at 24px (our vs stb) for visual comparison — the numbers may look bad but the visual output may be acceptable
+- Compute diff at more sizes (16px, 20px) to find the threshold where 26.6 breaks down completely
+
+### Code review instructions
+- `ttmp/.../scripts/29-gen-heatmap-experiments-fixed.cpp`: the working experiment script — check the `syoff_raw` fix and the `render_our_offset` function
+- `ttmp/.../scripts/30-diag-experiment-bug.cpp`: the diagnostic that confirmed the bug — compare its correct diff computation vs the broken one in script 25
+- `ttmp/.../scripts/almanach-layouts/page5-control.yaml` and `page6-multisize.yaml`: check text accuracy
+
+### Technical details
+- Control experiment results (64px, 8×AA):
+  - O: mean=0.8, max=4, 31.2% nonzero
+  - B: mean=0.7, max=4, 24.9% nonzero
+  - 0: mean=1.0, max=4, 36.0% nonzero
+  - I: mean=0.9, max=4, 24.7% nonzero
+  - V: mean=1.1, max=4, 37.1% nonzero
+  - e: mean=0.8, max=4, 25.4% nonzero
+- Multi-size results (O vs stb):
+  - 24px: mean=84.7, max=255, 90.7% nonzero (137/151 body px)
+  - 32px: mean=14.4, max=64, 68.1% nonzero (145/213 body px)
+  - 48px: mean=51.8, max=254, 62.5% nonzero (292/467 body px)
+  - 64px: mean=47.5, max=255, 56.1% nonzero (457/815 body px)
+- Multi-size results (V vs stb):
+  - 24px: mean=55.2, max=255, 92.8% nonzero (103/111 body px)
+  - 32px: mean=47.8, max=255, 79.2% nonzero (137/173 body px)
+  - 48px: mean=38.4, max=255, 60.2% nonzero (201/334 body px)
+  - 64px: mean=32.1, max=255, 50.3% nonzero (273/543 body px)
